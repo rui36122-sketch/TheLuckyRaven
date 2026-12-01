@@ -18,6 +18,7 @@ window.TLR_ENGINE = (function () {
   const SLOT_PITY_PINK = 199;
   const MAX_NORMAL_SHOWCASE = 36;
   const MAX_SET_SHOWCASE = 60;
+  const MAX_FIGURINE_SHOWCASE = 24;
 
   const UPGRADE_DIFF = [0.0, 8.0, 2.5, 0.80, 0.25, 0.06, 0.015, 0.002];
   const FORGE_CHANCE = [82.0, 68.0, 55.0, 44.0, 34.0, 25.0, 18.0, 12.0, 8.0, 5.0];
@@ -55,6 +56,12 @@ window.TLR_ENGINE = (function () {
 
   function isRoleSetItem(itemId) {
     return getRoleSetsForItem(itemId).length > 0;
+  }
+
+  function isFigurineItem(itemId) {
+    const it = CAT.ITEM_BY_ID[itemId];
+    if (!it) return false;
+    return it.theme === '手办' || (it.name && it.name.indexOf('手办') >= 0);
   }
 
   function getRoleSetLabelForItem(itemId) {
@@ -125,6 +132,8 @@ window.TLR_ENGINE = (function () {
       SlotTotalSpins: 0,
       SlotPityRed: 0,
       SlotPityPink: 0,
+      SlotTargetRedItemId: '',
+      SlotTargetPinkItemId: '',
       PermanentCabbageForgeBonus: false,
       ClaimedV280WinterGift: false,
       LastClaimedUpdateRewardVersion: '',
@@ -372,28 +381,34 @@ window.TLR_ENGINE = (function () {
     }
 
     // ==================== 手机版三大掉盒引擎 ====================
-    // 1) 渡鸦离线巡逻挂机（每 5 分钟 1 次，爆率较高！）
+    // 1) 渡鸦离线巡逻挂机（常规每 5 分钟 1 次；激活【朋套】巡逻间隔缩短一半为 2 分 30 秒！）
+    getEffectivePatrolIntervalMs() {
+      const sc = this.evaluateShowcase();
+      return sc.HasPengSet ? (PATROL_INTERVAL_MS / 2) : PATROL_INTERVAL_MS;
+    }
+
     settleOfflinePatrol() {
       const nowMs = Date.now();
+      const intervalMs = this.getEffectivePatrolIntervalMs();
       let lastMs = Date.parse(this.data.MobilePatrolLastUtc);
       if (isNaN(lastMs) || lastMs > nowMs) {
         this.data.MobilePatrolLastUtc = new Date(nowMs).toISOString();
         this.save();
-        return { cycles: 0, boxes: [], doubleCount: 0, nextMs: PATROL_INTERVAL_MS };
+        return { cycles: 0, boxes: [], doubleCount: 0, nextMs: intervalMs };
       }
       const elapsed = nowMs - lastMs;
-      const rawCycles = Math.floor(elapsed / PATROL_INTERVAL_MS);
+      const rawCycles = Math.floor(elapsed / intervalMs);
       if (rawCycles <= 0) {
-        return { cycles: 0, boxes: [], doubleCount: 0, nextMs: PATROL_INTERVAL_MS - elapsed };
+        return { cycles: 0, boxes: [], doubleCount: 0, nextMs: intervalMs - elapsed };
       }
 
       const cycles = Math.min(MAX_OFFLINE_PATROLS, rawCycles);
-      // 推进时间戳（保留余数，确保 5 分钟倒计时丝滑精准）
-      const remainder = elapsed - rawCycles * PATROL_INTERVAL_MS;
+      // 推进时间戳（保留余数，确保倒计时丝滑精准）
+      const remainder = elapsed - rawCycles * intervalMs;
       this.data.MobilePatrolLastUtc = new Date(nowMs - remainder).toISOString();
 
       const sc = this.evaluateShowcase();
-      // 隐藏优势：离线巡逻爆率显著高于主动连点（每次 5 分钟巡逻基础 40%，老冰套 2.0 高达 58%）
+      // 隐藏优势：离线巡逻爆率显著高于主动连点（每次巡逻基础 40%，老冰套 2.0 高达 58%）
       const patrolDropChance = sc.HasLaoBing2 ? 0.58 : 0.40;
       const dropped = [];
       let doubleCount = 0;
@@ -401,7 +416,7 @@ window.TLR_ENGINE = (function () {
         this.data.TotalInteractions++;
         if (Math.random() < patrolDropChance) {
           const r = this._rollBoxRarity(sc.HasLaoBing2, sc.HasGoldSet);
-          dropped.push(this._createBox(r, '渡鸦离线巡逻'));
+          dropped.push(this._createBox(r, sc.HasPengSet ? '渡鸦极速巡逻(朋套)' : '渡鸦离线巡逻'));
           if (sc.HasBogeSet && Math.random() < BOGE_DOUBLE_DROP_CHANCE) {
             const r2 = this._rollBoxRarity(sc.HasLaoBing2, sc.HasGoldSet);
             dropped.push(this._createBox(r2, '渡鸦巡逻·伯格双倍'));
@@ -411,15 +426,16 @@ window.TLR_ENGINE = (function () {
       }
       this.save();
       if (dropped.length > 0) this.emit();
-      return { cycles, boxes: dropped, doubleCount, nextMs: PATROL_INTERVAL_MS - remainder };
+      return { cycles, boxes: dropped, doubleCount, nextMs: intervalMs - remainder };
     }
 
     getPatrolRemainingMs() {
       const nowMs = Date.now();
+      const intervalMs = this.getEffectivePatrolIntervalMs();
       const lastMs = Date.parse(this.data.MobilePatrolLastUtc);
-      if (isNaN(lastMs)) return PATROL_INTERVAL_MS;
+      if (isNaN(lastMs)) return intervalMs;
       const elapsed = Math.max(0, nowMs - lastMs);
-      const rem = PATROL_INTERVAL_MS - (elapsed % PATROL_INTERVAL_MS);
+      const rem = intervalMs - (elapsed % intervalMs);
       return rem;
     }
 
@@ -652,11 +668,7 @@ window.TLR_ENGINE = (function () {
       if (this.data.Inventory[idx].Count <= 0) this.data.Inventory.splice(idx, 1);
     }
 
-    _addNormalItem(itemId) {
-      let s = this.data.Inventory.find((x) => x.ItemId === itemId);
-      if (!s) this.data.Inventory.push({ ItemId: itemId, Count: 1 });
-      else s.Count++;
-
+    _recordCodexOnly(itemId) {
       let c = this.data.Codex.find((x) => x.ItemId === itemId);
       if (!c) {
         this.data.Codex.push({ ItemId: itemId, TotalObtained: 1, FirstObtainedAt: formatNow(false) });
@@ -664,6 +676,13 @@ window.TLR_ENGINE = (function () {
       }
       c.TotalObtained++;
       return false;
+    }
+
+    _addNormalItem(itemId) {
+      let s = this.data.Inventory.find((x) => x.ItemId === itemId);
+      if (!s) this.data.Inventory.push({ ItemId: itemId, Count: 1 });
+      else s.Count++;
+      return this._recordCodexOnly(itemId);
     }
 
     getOwnedItems() {
@@ -865,15 +884,16 @@ window.TLR_ENGINE = (function () {
       return { ok: true, message: this.data.ShopHasDragonScale ? '货架已刷新！稀有「开裂的龙鳞」上架啦！' : '已刷新神秘货架！' };
     }
 
-    // ==================== 合成台 ====================
+    // ==================== 合成台（遗留不可合成 · 3粉随机合2星粉） ====================
     synthesize(itemIds) {
       if (!itemIds || itemIds.length !== 3) return { ok: false, message: '请放入恰好 3 件同品质物品' };
       const first = CAT.ITEM_BY_ID[itemIds[0]];
       if (!first) return { ok: false, message: '包含无效材料' };
       const tier = first.rarity;
       const allSame = itemIds[0] === itemIds[1] && itemIds[1] === itemIds[2];
-      const isTwoStar = tier >= 4 && allSame;
-      if (tier === 7 && !isTwoStar) return { ok: false, message: '黑色遗留仅支持 3 件相同直合 2 星！' };
+      const isTwoStarSame = tier >= 4 && allSame;
+      const isPinkRandomTwoStar = tier === 6 && !allSame;
+      if (tier === 7 && !isTwoStarSame) return { ok: false, message: '黑色遗留仅支持 3 件相同直合 2 星！' };
 
       const need = {};
       for (let i = 0; i < 3; i++) {
@@ -886,35 +906,84 @@ window.TLR_ENGINE = (function () {
       }
       for (const k in need) this._consumeNormal(k, need[k]);
 
-      if (isTwoStar) {
+      if (isTwoStarSame || isPinkRandomTwoStar) {
+        const targetItem = isPinkRandomTwoStar ? this._pickRandomItemOfRarity(6) : first;
         this.data.ForgedItems.push({
-          Uid: uid(), ItemId: first.id, EnhanceLevel: 3,
+          Uid: uid(), ItemId: targetItem.id, EnhanceLevel: 3,
           ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0
         });
+        const isNew = this._recordCodexOnly(targetItem.id);
         this.save();
         this.emit();
-        return { ok: true, isTwoStar: true, item: first, enhanceLevel: 3, isNew: false, message: `★★ 升星合成成功！「${first.name} ★★ (+3)」` };
+        return {
+          ok: true, isTwoStar: true, item: targetItem, enhanceLevel: 3, isNew,
+          message: isPinkRandomTwoStar
+            ? `★★ 粉色融合成功！随机获得 2 星限定「${targetItem.name} ★★ (+3)」`
+            : `★★ 升星合成成功！「${targetItem.name} ★★ (+3)」`
+        };
       }
-      const resItem = this._pickRandomItemOfRarity(tier + 1);
+      const nextTier = Math.min(6, tier + 1); // 遗留(7)永不可被合成出来
+      const resItem = this._pickRandomItemOfRarity(nextTier);
       const isNew = this._addNormalItem(resItem.id);
       this.save();
       this.emit();
       return { ok: true, isTwoStar: false, item: resItem, enhanceLevel: 0, isNew, message: `合成成功！获得 [${getMeta(resItem.rarity).label}] ${resItem.name}` };
     }
 
-    // ==================== 老虎机 ====================
+    // ==================== 老虎机（按品质一键抽 + 朋套红/粉保底定轨） ====================
+    lockSlotPityTarget(tier, itemId) {
+      if (tier !== 5 && tier !== 6) return { ok: false, message: '仅支持定轨红色·神话或粉色·限定物品' };
+      const sc = this.evaluateShowcase();
+      if (!sc.HasPengSet) return { ok: false, message: '需先激活【传奇NPC · 朋套】才能使用保底定轨！' };
+      const def = CAT.ITEM_BY_ID[itemId];
+      if (!def || def.rarity !== tier || def.excludeDrops) return { ok: false, message: '请选择有效的可掉落目标物品' };
+      if (tier === 5) {
+        if (this.data.SlotTargetRedItemId) return { ok: false, message: '本轮红色保底定轨已锁定，触发保底前不可更改！' };
+        this.data.SlotTargetRedItemId = def.id;
+      } else {
+        if (this.data.SlotTargetPinkItemId) return { ok: false, message: '本轮粉色保底定轨已锁定，触发保底前不可更改！' };
+        this.data.SlotTargetPinkItemId = def.id;
+      }
+      this.save();
+      this.emit();
+      return { ok: true, message: `已锁定本轮${getMeta(tier).colorName}保底定轨为「${def.name}」（触发前不可更改）！` };
+    }
+
     spinSlotMachine(boxId) {
       const idx = this.data.PendingBoxes.findIndex((b) => b.Id === boxId);
       if (idx < 0) return { ok: false, message: '请先选择一个未开封礼盒！' };
       const box = this.data.PendingBoxes.splice(idx, 1)[0];
+      const sc = this.evaluateShowcase();
+      const res = this._spinSingleBox(box, sc);
+      this.save();
+      this.emit();
+      return res;
+    }
+
+    spinAllBoxesOfRarity(targetRarity) {
+      const batch = [];
+      for (let i = this.data.PendingBoxes.length - 1; i >= 0; i--) {
+        if ((this.data.PendingBoxes[i].RarityValue | 0) === (targetRarity | 0)) {
+          batch.push(this.data.PendingBoxes.splice(i, 1)[0]);
+        }
+      }
+      if (batch.length === 0) return [];
+      const sc = this.evaluateShowcase();
+      const results = [];
+      for (let i = 0; i < batch.length; i++) results.push(this._spinSingleBox(batch[i], sc));
+      this.save();
+      this.emit();
+      return results;
+    }
+
+    _spinSingleBox(box, sc) {
       const boxRarity = box.RarityValue | 0;
       this.data.SlotTotalSpins++;
       this.data.SlotPityRed++;
       this.data.SlotPityPink++;
 
-      const sc = this.evaluateShowcase();
       let rolled = null;
-      let redPity = false, pinkPity = false;
+      let redPity = false, pinkPity = false, pengTarget = false;
       if (this.data.SlotPityPink >= SLOT_PITY_PINK) {
         rolled = 6; this.data.SlotPityPink = 0; pinkPity = true;
         if (this.data.SlotPityRed >= SLOT_PITY_RED) this.data.SlotPityRed = SLOT_PITY_RED - 1;
@@ -938,13 +1007,20 @@ window.TLR_ENGINE = (function () {
           msg = '「下次好远哦」—— 已累计保底进度！';
         }
       } else {
-        item = this._pickRandomItemOfRarity(rolled);
+        if (pinkPity && sc.HasPengSet && this.data.SlotTargetPinkItemId) {
+          const td = CAT.ITEM_BY_ID[this.data.SlotTargetPinkItemId];
+          if (td && td.rarity === 6 && !td.excludeDrops) { item = td; pengTarget = true; }
+          this.data.SlotTargetPinkItemId = '';
+        } else if (redPity && sc.HasPengSet && this.data.SlotTargetRedItemId) {
+          const td = CAT.ITEM_BY_ID[this.data.SlotTargetRedItemId];
+          if (td && td.rarity === 5 && !td.excludeDrops) { item = td; pengTarget = true; }
+          this.data.SlotTargetRedItemId = '';
+        }
+        if (!item) item = this._pickRandomItemOfRarity(rolled);
         isNew = this._addNormalItem(item.id);
-        msg = `恭喜抽中「${item.name}」！`;
+        msg = pengTarget ? `★ 朋套定轨必出！「${item.name}」！` : `恭喜抽中「${item.name}」！`;
       }
-      this.save();
-      this.emit();
-      return { ok: true, isMiss, item, isNew, redPity, pinkPity, lbFloor, message: msg };
+      return { ok: true, isMiss, item, isNew, redPity, pinkPity, pengTarget, lbFloor, message: msg };
     }
 
     _rollSlotRarity(boxRarity, polarEgg) {
@@ -1103,11 +1179,17 @@ window.TLR_ENGINE = (function () {
       const def = CAT.ITEM_BY_ID[itemId];
       if (!def) return { ok: false, message: '未知物品' };
 
-      const isSet = isRoleSetItem(itemId);
-      let normCnt = 0, setCnt = 0;
-      this.data.ShowcaseItems.forEach((e) => { if (isRoleSetItem(e.ItemId)) setCnt++; else normCnt++; });
+      const isFig = isFigurineItem(itemId);
+      const isSet = !isFig && isRoleSetItem(itemId);
+      let normCnt = 0, setCnt = 0, figCnt = 0;
+      this.data.ShowcaseItems.forEach((e) => {
+        if (isFigurineItem(e.ItemId)) figCnt++;
+        else if (isRoleSetItem(e.ItemId)) setCnt++;
+        else normCnt++;
+      });
+      if (isFig && figCnt >= MAX_FIGURINE_SHOWCASE) return { ok: false, message: `手办展柜已满（${MAX_FIGURINE_SHOWCASE}格）` };
       if (isSet && setCnt >= MAX_SET_SHOWCASE) return { ok: false, message: `套装藏品展位已满（${MAX_SET_SHOWCASE}格）` };
-      if (!isSet && normCnt >= MAX_NORMAL_SHOWCASE) return { ok: false, message: `自由收藏室已满（${MAX_NORMAL_SHOWCASE}格）` };
+      if (!isFig && !isSet && normCnt >= MAX_NORMAL_SHOWCASE) return { ok: false, message: `自由收藏室已满（${MAX_NORMAL_SHOWCASE}格）` };
 
       let entry;
       if (uidStr) {
@@ -1126,7 +1208,7 @@ window.TLR_ENGINE = (function () {
       if (after.HasCabbageSet) this.data.PermanentCabbageForgeBonus = true;
       this.save();
       this.emit();
-      return { ok: true, message: `已将「${def.name}」放入${isSet ? '套装展位' : '自由收藏室'}！` };
+      return { ok: true, message: `已将「${def.name}」放入${isFig ? '手办展柜' : (isSet ? '套装展位' : '自由收藏室')}！` };
     }
 
     removeFromShowcase(entryUid) {
@@ -1150,9 +1232,9 @@ window.TLR_ENGINE = (function () {
 
     evaluateShowcase() {
       const sum = {
-        TotalPower: 0, NormalItemCount: 0, SetItemCount: 0,
+        TotalPower: 0, NormalItemCount: 0, SetItemCount: 0, FigurineItemCount: 0,
         HasLaoBing1: false, HasLaoBing2: false, HasHaoSet: false, HasChenSet: false,
-        HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false,
+        HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false, HasPengSet: false,
         HasPolarEasterEgg: false, Items: [], ActiveSynergyTags: []
       };
       const present = {};
@@ -1184,6 +1266,7 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'gold_set') sum.HasGoldSet = true;
           else if (set.id === 'boge_set') sum.HasBogeSet = true;
           else if (set.id === 'rui_set') sum.HasRuiSet = true;
+          else if (set.id === 'peng_set') sum.HasPengSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;
@@ -1221,9 +1304,12 @@ window.TLR_ENGINE = (function () {
         const baseVal = getEnhancedValue(d, e.EnhanceLevel || 0);
         const power = Math.round(baseVal * mult);
         sum.TotalPower += power;
-        const isSet = isRoleSetItem(d.id);
-        if (isSet) sum.SetItemCount++; else sum.NormalItemCount++;
-        sum.Items.push({ Entry: e, Def: d, BaseValue: baseVal, Multiplier: mult, Power: power, SynergyLabel: label, ActiveSetId: activeSetId, IsSetItem: isSet });
+        const isFig = isFigurineItem(d.id);
+        const isSet = !isFig && isRoleSetItem(d.id);
+        if (isFig) sum.FigurineItemCount++;
+        else if (isSet) sum.SetItemCount++;
+        else sum.NormalItemCount++;
+        sum.Items.push({ Entry: e, Def: d, BaseValue: baseVal, Multiplier: mult, Power: power, SynergyLabel: label, ActiveSetId: activeSetId, IsSetItem: isSet, IsFigurineItem: isFig });
       });
       return sum;
     }
@@ -1307,9 +1393,9 @@ window.TLR_ENGINE = (function () {
 
   return {
     PATROL_INTERVAL_MS, STEPS_PER_ROLL, SHOP_REFRESH_COST, SHOP_REFRESH_EVERY_BOXES,
-    DRAGON_SCALE_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE,
+    DRAGON_SCALE_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE, MAX_FIGURINE_SHOWCASE,
     SLOT_PITY_RED, SLOT_PITY_PINK,
-    getMeta, getItemStars, getStarBadge, getRoleSetsForItem, isRoleSetItem, getRoleSetLabelForItem,
+    getMeta, getItemStars, getStarBadge, getRoleSetsForItem, isRoleSetItem, isFigurineItem, getRoleSetLabelForItem,
     getEnhancedValue, getSellBaseValue, getDisassembleSlips, getForgeSlipCost, getShopBuyPrice,
     CozyAudio, MobileGameEngine, UnifiedStepPedometer
   };

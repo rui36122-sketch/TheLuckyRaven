@@ -15,6 +15,7 @@
     synthFilter: -1,
     selectedBoxId: null,
     slotBoxId: null,
+    slotBatchRarity: 0,
     slotSpinning: false,
     slotReels: ['w_01', 'g_10', 'k_01'],
     slotLastMsg: '投入未开封礼盒，按下拉杆搏取「粉色·限定」珍品！',
@@ -220,7 +221,7 @@
         <div class="speech-bubble" id="ravenBubble">${esc(ui.ravenBubble)}</div>
         <div class="patrol-grid">
           <div class="mini-stat">
-            <div class="k">⏳ 离线巡逻倒计时 (每5分)</div>
+            <div class="k">⏳ 离线巡逻倒计时 (${sc.HasPengSet ? '朋套2.5分!' : '每5分'})</div>
             <div class="v" id="livePatrolCd">${patrolCd}</div>
           </div>
           <div class="mini-stat">
@@ -570,6 +571,14 @@
     const sel = boxes.find((b) => b.Id === ui.slotBoxId) || boxes[0] || null;
     ui.slotBoxId = sel ? sel.Id : null;
 
+    const countsByR = [0, 0, 0, 0, 0, 0, 0, 0];
+    boxes.forEach((b) => { countsByR[b.RarityValue | 0]++; });
+    const batchCnt = countsByR[ui.slotBatchRarity] || 0;
+    const batchMeta = ENG.getMeta(ui.slotBatchRarity);
+
+    const redTargetDef = d.SlotTargetRedItemId ? CAT.ITEM_BY_ID[d.SlotTargetRedItemId] : null;
+    const pinkTargetDef = d.SlotTargetPinkItemId ? CAT.ITEM_BY_ID[d.SlotTargetPinkItemId] : null;
+
     main.innerHTML = `${subBar}
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -588,16 +597,36 @@
           <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;"><span>红色神话保底</span><span>${d.SlotPityRed}/${ENG.SLOT_PITY_RED}</span></div>
           <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, d.SlotPityRed * 100 / ENG.SLOT_PITY_RED)}%;background:#D84A48;"></div></div>
         </div>
-        <div style="margin-bottom:12px;">
+        <div style="margin-bottom:10px;">
           <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;"><span>粉色限定保底</span><span>${d.SlotPityPink}/${ENG.SLOT_PITY_PINK}</span></div>
           <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, d.SlotPityPink * 100 / ENG.SLOT_PITY_PINK)}%;background:#E460A0;"></div></div>
         </div>
+        <div style="padding:8px;border-radius:12px;background:${sc.HasPengSet ? '#FFF4EE' : 'var(--sub)'};border:1.5px solid ${sc.HasPengSet ? '#EE6C30' : 'var(--border)'};margin-bottom:10px;">
+          <div style="font-size:11.5px;font-weight:800;color:${sc.HasPengSet ? '#B84210' : 'var(--ink-sub)'};margin-bottom:6px;">
+            ${sc.HasPengSet ? '🎯 朋套保底定轨（确认锁定后触发保底前不可更改）' : '🔒 激活【传奇NPC·朋套】即可解锁红/粉保底定轨必出'}
+          </div>
+          ${sc.HasPengSet ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <button class="btn btn-xs ${redTargetDef ? 'btn-muted' : 'btn-dis'}" id="btnPickRedTarget" ${redTargetDef ? 'disabled' : ''}>
+              ${redTargetDef ? `🔒红:${esc(redTargetDef.name)}` : '🎯选红保底定轨'}
+            </button>
+            <button class="btn btn-xs ${pinkTargetDef ? 'btn-muted' : 'btn-gold'}" id="btnPickPinkTarget" ${pinkTargetDef ? 'disabled' : ''}>
+              ${pinkTargetDef ? `🔒粉:${esc(pinkTargetDef.name)}` : '🎯选粉保底定轨'}
+            </button>
+          </div>` : ''}
+        </div>
         <button class="btn ${sel && !ui.slotSpinning ? 'btn-coral' : 'btn-muted'}" style="width:100%;" id="btnSpinSlot" ${!sel || ui.slotSpinning ? 'disabled' : ''}>
-          ${!sel ? '暂无未开封礼盒可投入' : (ui.slotSpinning ? '滚轮飞速旋转中...' : `投入 ${ENG.getMeta(sel.RarityValue).colorName}·${ENG.getMeta(sel.RarityValue).label}盒 开转！`)}
+          ${!sel ? '暂无未开封礼盒可投入' : (ui.slotSpinning ? '滚轮飞速旋转中...' : `投入 ${ENG.getMeta(sel.RarityValue).colorName}·${ENG.getMeta(sel.RarityValue).label}盒 单抽！`)}
         </button>
       </div>
       <div class="card" style="padding:10px;">
-        <div style="font-size:12px;font-weight:800;margin-bottom:6px;">选择要投入的礼盒（共 ${boxes.length} 个 · 累计已抽 ${d.SlotTotalSpins} 次）</div>
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">⚡ 按品质一键抽取（选择品质 → 全部抽完）</div>
+        <div class="filter-row" style="margin-bottom:8px;">
+          ${CAT.RARITIES.map((r) => `<button class="filter-pill${ui.slotBatchRarity === r.tier ? ' active' : ''}" data-sbatch="${r.tier}">${r.colorName[0]}(${countsByR[r.tier]})</button>`).join('')}
+        </div>
+        <button class="btn btn-sm ${batchCnt > 0 && !ui.slotSpinning ? 'btn-leaf' : 'btn-muted'}" style="width:100%;margin-bottom:10px;" id="btnSpinBatch" ${batchCnt <= 0 || ui.slotSpinning ? 'disabled' : ''}>
+          ${batchCnt > 0 ? `一键抽取全部【${batchMeta.colorName}·${batchMeta.label}】礼盒 (${batchCnt}个)` : `暂无${batchMeta.colorName}礼盒可抽`}
+        </button>
+        <div style="font-size:12px;font-weight:800;margin-bottom:6px;">或单选 1 个礼盒投入（共 ${boxes.length} 个 · 累计已抽 ${d.SlotTotalSpins} 次）</div>
         ${boxes.length === 0 ? `<div style="font-size:12px;color:var(--ink-sub);text-align:center;padding:12px;">暂无礼盒，让渡鸦出去巡逻一会儿吧～</div>`
           : `<div class="box-queue">${boxes.slice(0, 24).map((b) => {
               const bm = ENG.getMeta(b.RarityValue);
@@ -606,6 +635,64 @@
               </div>`;
             }).join('')}</div>`}
       </div>`;
+
+    main.querySelectorAll('[data-sbatch]').forEach((el) => {
+      el.onclick = () => { ui.slotBatchRarity = Number(el.dataset.sbatch); render(); };
+    });
+    const batchBtn = document.getElementById('btnSpinBatch');
+    if (batchBtn && batchCnt > 0 && !ui.slotSpinning) {
+      batchBtn.onclick = () => {
+        confirmDialog('老虎机一键抽取确认',
+          `确定一键投入全部 <b>${batchCnt} 个【${batchMeta.colorName}·${batchMeta.label}礼盒】</b> 抽取吗？<br/>双保底进度、朋套定轨与老冰套1.0保底均完整生效！`,
+          '立即全抽', 'btn-leaf', () => {
+            const list = engine.spinAllBoxesOfRarity(ui.slotBatchRarity);
+            if (!list.length) return;
+            let hitCnt = 0, missCnt = 0, redP = 0, pinkP = 0, pengT = 0, newC = 0, bestR = 0;
+            const hits = [];
+            list.forEach((r) => {
+              if (r.isMiss || !r.item) { missCnt++; return; }
+              hitCnt++;
+              if (r.item.rarity > bestR) bestR = r.item.rarity;
+              if (r.redPity) redP++;
+              if (r.pinkPity) pinkP++;
+              if (r.pengTarget) pengT++;
+              if (r.isNew) newC++;
+              hits.push(r);
+            });
+            if (engine.data.Settings.EnableSound) audio.playOpen(hitCnt > 0 ? bestR : 0, false, false);
+            hits.sort((a, b) => b.item.rarity - a.item.rarity || b.item.price - a.item.price);
+            openModal(`
+              <h3 style="font-size:16px;margin-bottom:6px;">🎰 一键抽取收获清单</h3>
+              <div style="font-size:12.5px;color:var(--ink-sub);margin-bottom:8px;">
+                共投入 <b>${list.length}</b> 个${batchMeta.colorName}盒：命中 <b>${hitCnt}</b> 件 · 未中 ${missCnt} 次 · 新图鉴 <b>${newC}</b> 件
+                ${(redP || pinkP || pengT) ? `<br/><b style="color:#C8322C;">★ 保底触发：红 ${redP} / 粉 ${pinkP}${pengT ? `（含朋套定轨必出 ${pengT} 次！）` : ''}</b>` : ''}
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow-y:auto;margin-bottom:12px;">
+                ${hits.slice(0, 24).map((x) => {
+                  const m = ENG.getMeta(x.item.rarity);
+                  return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:${m.cardBg};border:1.5px solid ${m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
+                    ${itemSpriteHtml(x.item.id, 34, false)}
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:12.5px;font-weight:800;">${esc(x.item.name)}${x.pengTarget ? ' [朋套定轨]' : (x.isNew ? ' ★新' : '')}</div>
+                      <div style="font-size:11px;opacity:0.8;">${m.colorName}·${m.label} · ${x.item.price} 币</div>
+                    </div>
+                  </div>`;
+                }).join('')}
+                ${hits.length === 0 ? `<div style="text-align:center;font-size:12.5px;color:var(--ink-sub);padding:16px;">下次好远哦 ～ 已全部累计保底进度！</div>` : ''}
+                ${hits.length > 24 ? `<div style="text-align:center;font-size:12px;color:var(--ink-sub);">……其余 ${hits.length - 24} 件已存入仓库</div>` : ''}
+              </div>
+              <button class="btn btn-leaf" style="width:100%;" id="btnCloseBatchSlot">全部收入仓库</button>
+            `);
+            document.getElementById('btnCloseBatchSlot').onclick = closeModal;
+            render();
+          });
+      };
+    }
+
+    const pRed = document.getElementById('btnPickRedTarget');
+    if (pRed) pRed.onclick = () => openSlotTargetPickerModal(5);
+    const pPink = document.getElementById('btnPickPinkTarget');
+    if (pPink) pPink.onclick = () => openSlotTargetPickerModal(6);
 
     main.querySelectorAll('[data-sbox]').forEach((el) => {
       el.onclick = () => { ui.slotBoxId = el.dataset.sbox; render(); };
@@ -633,6 +720,41 @@
         }, 70);
       };
     }
+  }
+
+  function openSlotTargetPickerModal(tier) {
+    const m = ENG.getMeta(tier);
+    const pool = (CAT.ITEMS_BY_RARITY[tier] || []).filter((it) => !it.excludeDrops);
+    openModal(`
+      <h3 style="font-size:16px;margin-bottom:4px;">🎯 锁定本轮${m.colorName}保底定轨</h3>
+      <div style="font-size:12px;color:#B82626;font-weight:800;margin-bottom:10px;">⚠ 注意：确认锁定后，在触发本次${m.colorName}保底前将无法更改！</div>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;margin-bottom:12px;">
+        ${pool.map((it) => `
+          <div class="pick-target-row" data-tid="${it.id}" style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:11px;cursor:pointer;background:${m.cardBg};border:1.5px solid ${m.border};">
+            ${itemSpriteHtml(it.id, 36, false)}
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12.5px;font-weight:800;">${esc(it.name)}</div>
+              <div style="font-size:11px;color:var(--ink-sub);">${it.price} 币 ${ENG.getRoleSetLabelForItem(it.id) ? '· ' + esc(ENG.getRoleSetLabelForItem(it.id)) : ''}</div>
+            </div>
+            <span class="btn btn-xs btn-coral">选择</span>
+          </div>`).join('')}
+      </div>
+      <button class="btn btn-muted" style="width:100%;" id="btnCancelTargetPick">先不选</button>
+    `);
+    document.getElementById('btnCancelTargetPick').onclick = closeModal;
+    document.querySelectorAll('.pick-target-row').forEach((row) => {
+      row.onclick = () => {
+        const it = CAT.ITEM_BY_ID[row.dataset.tid];
+        if (!it) return;
+        confirmDialog('定轨最终确认',
+          `确定将本轮 <b>${m.colorName}保底定轨</b> 锁定为 <b>「${esc(it.name)}」</b> 吗？<br/><br/><span style="color:#C8322C;">确认选择后，在触发本次保底前无法更改！</span>`,
+          '确认锁定', 'btn-coral', () => {
+            const r = engine.lockSlotPityTarget(tier, it.id);
+            showToast(r.message);
+            render();
+          });
+      };
+    });
   }
 
   // ==================== Tab 4: 锻造（报销单 + 原地强化）+ 合成台 ====================
@@ -808,8 +930,9 @@
     ui.synthSlots.forEach((id) => { used[id] = (used[id] || 0) + 1; });
     const slotTier = ui.synthSlots.length > 0 && CAT.ITEM_BY_ID[ui.synthSlots[0]] ? CAT.ITEM_BY_ID[ui.synthSlots[0]].rarity : null;
     const allSame = ui.synthSlots.length === 3 && ui.synthSlots[0] === ui.synthSlots[1] && ui.synthSlots[1] === ui.synthSlots[2];
-    const isTwoStar = slotTier !== null && slotTier >= 4 && allSame;
-    const ready = ui.synthSlots.length === 3 && (isTwoStar || (slotTier !== null && slotTier < 7));
+    const isTwoStarSame = slotTier !== null && slotTier >= 4 && allSame;
+    const isPinkTwoStar = slotTier === 6 && ui.synthSlots.length === 3;
+    const ready = ui.synthSlots.length === 3 && (isTwoStarSame || isPinkTwoStar || (slotTier !== null && slotTier < 7));
 
     const mats = engine.data.Inventory.map((s) => {
       const rem = s.Count - (used[s.ItemId] || 0);
@@ -824,8 +947,8 @@
 
     main.innerHTML = `${subBar}
       <div class="card">
-        <div style="font-size:13px;font-weight:800;margin-bottom:4px;">三合一合成台</div>
-        <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:10px;">金色以下 3 件随机合高 1 阶；金色及以上 3 件相同直合 2 星 (+3)！</div>
+        <div style="font-size:13px;font-weight:800;margin-bottom:4px;">三合一合成台（遗留不可合成）</div>
+        <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:10px;">金以下 3 件合高 1 阶；金/红/粉/黑 3 件相同直合 2★ (+3)；3 件粉色融合随机得 2★ 粉色限定！</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
           ${[0, 1, 2].map((i) => {
             const id = ui.synthSlots[i];
@@ -838,7 +961,7 @@
           }).join('')}
         </div>
         <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm ${ready ? 'btn-leaf' : 'btn-muted'}" style="flex:1.4;" id="btnSynGo" ${ready ? '' : 'disabled'}>${isTwoStar ? '合成 2 星 ★★' : '开始合成'}</button>
+          <button class="btn btn-sm ${ready ? 'btn-leaf' : 'btn-muted'}" style="flex:1.4;" id="btnSynGo" ${ready ? '' : 'disabled'}>${(isTwoStarSame || isPinkTwoStar) ? '合成 2 星 ★★' : '开始合成'}</button>
           <button class="btn btn-sm btn-gold" id="btnSynAuto">自动选3件</button>
           <button class="btn btn-sm btn-muted" id="btnSynClr">清空</button>
         </div>
@@ -886,16 +1009,17 @@
     };
   }
 
-  // ==================== Tab 5: 收藏室（分开计数 + 原地强化）+ 博物图鉴 ====================
+  // ==================== Tab 5: 收藏室（展柜 + 手办柜 + 9大套装）+ 博物图鉴 ====================
   function renderShowcaseOrCodex(main) {
     const sc = engine.evaluateShowcase();
-    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasCabbageSet, sc.HasGoldSet].filter(Boolean).length;
+    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet].filter(Boolean).length;
     const subBar = `
-      <div class="subtabs">
-        <button class="subtab${ui.showcaseSub === 'cabinet' ? ' active' : ''}" data-scsub="cabinet">展柜(${sc.NormalItemCount}/36)</button>
-        <button class="subtab${ui.showcaseSub === 'sets' ? ' active' : ''}" data-scsub="sets">套装(${activeSets}/8)</button>
-        <button class="subtab${ui.showcaseSub === 'pick' ? ' active' : ''}" data-scsub="pick">+放入</button>
-        <button class="subtab${ui.showcaseSub === 'codex' ? ' active' : ''}" data-scsub="codex">图鉴(${engine.data.Codex.length}/${CAT.ITEMS.length})</button>
+      <div class="subtabs" style="gap:4px;">
+        <button class="subtab${ui.showcaseSub === 'cabinet' ? ' active' : ''}" data-scsub="cabinet" style="font-size:11px;padding:7px 2px;">展柜(${sc.NormalItemCount})</button>
+        <button class="subtab${ui.showcaseSub === 'figurines' ? ' active' : ''}" data-scsub="figurines" style="font-size:11px;padding:7px 2px;">手办(${sc.FigurineItemCount})</button>
+        <button class="subtab${ui.showcaseSub === 'sets' ? ' active' : ''}" data-scsub="sets" style="font-size:11px;padding:7px 2px;">套装(${activeSets}/${CAT.ROLE_SETS.length})</button>
+        <button class="subtab${ui.showcaseSub === 'pick' ? ' active' : ''}" data-scsub="pick" style="font-size:11px;padding:7px 2px;">+放入</button>
+        <button class="subtab${ui.showcaseSub === 'codex' ? ' active' : ''}" data-scsub="codex" style="font-size:11px;padding:7px 2px;">图鉴(${engine.data.Codex.length})</button>
       </div>`;
 
     if (ui.showcaseSub === 'codex') {
@@ -907,15 +1031,16 @@
             <span style="font-size:12px;font-weight:800;color:var(--ink-sub);">${sc.HasGoldSet ? '✦ 黄金殿堂总仿真战力' : '收藏室总仿真战力'}</span>
             <span style="font-size:22px;font-weight:900;color:#C6780C;">${sc.TotalPower.toLocaleString()}</span>
           </div>
-          <div style="font-size:11.5px;font-weight:800;color:#744A22;margin-top:4px;">
-            独立容量：自由藏品 ${sc.NormalItemCount}/${ENG.MAX_NORMAL_SHOWCASE} · 套装藏品 ${sc.SetItemCount}/${ENG.MAX_SET_SHOWCASE}
+          <div style="font-size:11px;font-weight:800;color:#744A22;margin-top:4px;">
+            自由 ${sc.NormalItemCount}/${ENG.MAX_NORMAL_SHOWCASE} · 套装 ${sc.SetItemCount}/${ENG.MAX_SET_SHOWCASE} · 手办柜 ${sc.FigurineItemCount}/${ENG.MAX_FIGURINE_SHOWCASE}
           </div>
           <div style="font-size:11px;color:var(--ink-sub);margin-top:4px;">
-            ${sc.ActiveSynergyTags.length > 0 ? sc.ActiveSynergyTags.join(' · ') : '已放入藏品无需取出即可直接原地强化（操作前弹窗防误点）！'}
+            ${sc.ActiveSynergyTags.length > 0 ? sc.ActiveSynergyTags.join(' · ') : '自由、套装与手办柜分开独立计数；已放入藏品支持直接原地强化！'}
           </div>
         </div>`;
 
-      if (ui.showcaseSub === 'cabinet') renderCabinetBody(main, subBar + head, sc);
+      if (ui.showcaseSub === 'cabinet') renderCabinetBody(main, subBar + head, sc, false);
+      else if (ui.showcaseSub === 'figurines') renderCabinetBody(main, subBar + head, sc, true);
       else if (ui.showcaseSub === 'sets') renderSetsBody(main, subBar + head, sc);
       else renderShowcasePickBody(main, subBar + head);
     }
@@ -925,15 +1050,19 @@
     });
   }
 
-  function renderCabinetBody(main, topHtml, sc) {
+  function renderCabinetBody(main, topHtml, sc, figurineOnly) {
+    const list = sc.Items.filter((ev) => (figurineOnly ? ev.IsFigurineItem : !ev.IsFigurineItem));
     main.innerHTML = `${topHtml}
-      ${sc.Items.length === 0
-        ? `<div class="card" style="text-align:center;padding:26px 12px;color:var(--ink-sub);font-size:13px;">收藏室还是空的，点上方「套装」查看配方或「+放入」陈列珍宝！</div>`
-        : `<div class="item-grid">${sc.Items.map((ev) => {
+      ${list.length === 0
+        ? `<div class="card" style="text-align:center;padding:26px 12px;color:var(--ink-sub);font-size:13px;${figurineOnly ? 'background:#FFF5FA;border-color:#E25E9E;' : ''}">${figurineOnly ? '手办专属展柜还是空的～收集老冰、阿皓、阿宸、伯格、阿睿、雪人等典藏手办后点「+放入」即可摆进玻璃手办柜！' : '收藏展柜还是空的，点上方「套装」查看九大专有套装配方或「+放入」陈列珍宝！'}</div>`
+        : `<div class="item-grid">${list.map((ev) => {
             const m = ENG.getMeta(ev.Def.rarity);
-            return `<div class="item-card" style="background:${m.cardBg};border-color:${m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
+            const kBg = ev.IsFigurineItem ? '#E25E9E' : (ev.IsSetItem ? '#8456CC' : 'var(--sub)');
+            const kFg = (ev.IsFigurineItem || ev.IsSetItem) ? '#fff' : 'var(--ink-sub)';
+            const kTxt = ev.IsFigurineItem ? '手办' : (ev.IsSetItem ? '套装' : '自由');
+            return `<div class="item-card" style="background:${m.cardBg};border-color:${figurineOnly ? '#E25E9E' : m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
               <div class="top-row">
-                <span class="tag-mini" style="background:${ev.IsSetItem ? '#8456CC' : 'var(--sub)'};color:${ev.IsSetItem ? '#fff' : 'var(--ink-sub)'};">${ev.IsSetItem ? '套装' : '自由'}</span>
+                <span class="tag-mini" style="background:${kBg};color:${kFg};">${kTxt}</span>
                 <span class="tag-mini" style="background:${ev.Entry.EnhanceLevel > 0 ? 'var(--gold)' : m.badgeBg};color:${ev.Entry.EnhanceLevel > 0 ? '#3B2D23' : m.badgeText};">${ev.Entry.EnhanceLevel > 0 ? `${ENG.getStarBadge(ev.Entry.EnhanceLevel)}+${ev.Entry.EnhanceLevel}` : m.label}</span>
               </div>
               ${itemSpriteHtml(ev.Def.id, 52, false)}
@@ -1014,11 +1143,12 @@
         : `<div class="item-grid">${owned.map((ov) => {
             const it = CAT.ITEM_BY_ID[ov.ItemId];
             const m = ENG.getMeta(it.rarity);
-            const isSet = ENG.isRoleSetItem(it.id);
+            const isFig = ENG.isFigurineItem(it.id);
+            const isSet = !isFig && ENG.isRoleSetItem(it.id);
             return `<div class="item-card sc-pick-put" data-uid="${ov.Uid || ''}" data-id="${it.id}" style="cursor:pointer;background:${m.cardBg};border-color:${m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
               ${itemSpriteHtml(it.id, 50, false)}
               <div class="item-name">${esc(it.name)}${ov.EnhanceLevel > 0 ? ` +${ov.EnhanceLevel}` : ''}</div>
-              <div class="item-sub" style="font-weight:800;color:${isSet ? '#7C3EC0' : 'var(--leaf-dark)'};">${isSet ? '+ 放入套装展位' : '+ 放入自由展柜'}</div>
+              <div class="item-sub" style="font-weight:800;color:${isFig ? '#BA3076' : (isSet ? '#7C3EC0' : 'var(--leaf-dark)')};">${isFig ? '+ 放入手办展柜' : (isSet ? '+ 放入套装展位' : '+ 放入自由展柜')}</div>
             </div>`;
           }).join('')}</div>`}`;
     main.querySelectorAll('.sc-pick-put').forEach((el) => {
