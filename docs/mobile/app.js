@@ -82,9 +82,9 @@
     ui.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  function openModal(html) {
+  function openModal(html, boxCls) {
     const root = document.getElementById('modalRoot');
-    root.innerHTML = `<div class="modal-box">${html}</div>`;
+    root.innerHTML = `<div class="modal-box${boxCls ? ' ' + boxCls : ''}">${html}</div>`;
     root.classList.remove('hidden');
   }
 
@@ -124,6 +124,11 @@
 
     document.getElementById('pillCoins').textContent = `🪙 ${d.Coins.toLocaleString()}`;
     document.getElementById('pillSlips').textContent = `🧾 ${d.ReimbursementSlipCount}单`;
+
+    const btnAch = document.getElementById('btnAchievements');
+    if (btnAch) {
+      btnAch.textContent = `🏆 ${engine.getUnlockedAchievementCount()}/${(CAT.ACHIEVEMENTS || []).length}`;
+    }
 
     const btnNotice = document.getElementById('btnNotice');
     btnNotice.classList.toggle('unread', engine.hasUnseenNotice());
@@ -1408,6 +1413,101 @@
     };
   }
 
+  // ==================== 黑金星辉 · 至尊成就殿堂弹窗 ====================
+  function showAchievementsModal() {
+    const map = engine.getAchievementMap();
+    const list = CAT.ACHIEVEMENTS || [];
+    const unlockedCnt = Object.keys(map).length;
+    const pct = list.length > 0 ? Math.round((unlockedCnt / list.length) * 100) : 0;
+
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="font-size:16.5px;color:#FFE48A;letter-spacing:0.4px;">🏆 至尊成就殿堂</h3>
+        <button class="btn btn-xs" id="btnCloseAch" style="background:#2A2240;color:#FFE48A;border-color:#D8A438;">关闭</button>
+      </div>
+      <div class="ach-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;">
+          <span style="color:#FFE48A;">✦ 荣耀星辉进度</span>
+          <span style="color:#FFF3C4;">${unlockedCnt} / ${list.length} (${pct}%)</span>
+        </div>
+        <div class="ach-bar-track"><div class="ach-bar-fill" style="width:${pct}%;"></div></div>
+        <div style="font-size:11px;color:#BDB6D6;margin-top:6px;">
+          点击已激活勋章可鉴赏精确获得时间与条件，并奏响独一无二的宏大交响 BGM；未激活勋章仅隐藏神秘线索。
+        </div>
+      </div>
+      <div>
+        ${list.map((a) => {
+          const rec = map[a.id];
+          if (rec) {
+            return `<div class="ach-card unlocked" data-ach="${a.id}" style="--ach-col:${a.color};--ach-glow:${a.glow};">
+              <div class="ach-medal">${esc(a.badge)}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span style="font-size:13.5px;font-weight:900;color:#FFF4D6;">${esc(a.name)}</span>
+                  <span class="tag-mini" style="background:rgba(244,196,68,0.2);color:${a.glow};border:1px solid ${a.color};">✦ 已觉醒</span>
+                </div>
+                <div style="font-size:11.5px;color:#CFC9E4;margin-top:3px;line-height:1.45;">${esc(a.lore)}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px;">
+                  <span style="font-size:10.5px;color:${a.glow};font-weight:700;">⏱ ${esc(rec.UnlockedAt || '已激活')}</span>
+                  <span style="font-size:10.5px;color:#FFE286;font-weight:800;">🎵 点此鉴赏与奏乐 ›</span>
+                </div>
+              </div>
+            </div>`;
+          }
+          return `<div class="ach-card locked" data-ach-lock="${a.id}">
+            <div class="ach-medal">🔒</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-size:13px;font-weight:800;color:#ACA6C4;">${esc(a.name)}</span>
+                <span class="tag-mini" style="background:#262138;color:#8E88AC;">未激活</span>
+              </div>
+              <div style="font-size:11.5px;color:#8E88AC;margin-top:4px;line-height:1.45;">神秘线索：${esc(a.lockedHint)}</div>
+              <div style="font-size:10px;color:#6E688A;margin-top:4px;">激活条件已封印 · 达成后解锁专属宏大 BGM</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `, 'ach-hall');
+
+    document.getElementById('btnCloseAch').onclick = closeModal;
+    document.querySelectorAll('[data-ach]').forEach((el) => {
+      el.onclick = () => {
+        const def = CAT.ACHIEVEMENT_BY_ID[el.dataset.ach];
+        const rec = map[el.dataset.ach];
+        if (def && rec) showAchievementDetailModal(def, rec);
+      };
+    });
+    document.querySelectorAll('[data-ach-lock]').forEach((el) => {
+      el.onclick = () => showToast('🔒 该荣耀成就尚未觉醒！请仔细参悟神秘线索，达成后解锁专属宏大交响 BGM！');
+    });
+  }
+
+  function showAchievementDetailModal(def, rec) {
+    if (engine.data.Settings.EnableSound) {
+      audio.playAchievementBgm(def.musicStyle);
+    }
+    openModal(`
+      <div style="text-align:center;--ach-col:${def.color};--ach-glow:${def.glow};">
+        <div style="font-size:11px;font-weight:800;color:#FFE288;letter-spacing:0.6px;margin-bottom:6px;">✦ 至尊成就已觉醒 · 专属史诗乐章奏响中 ✦</div>
+        <div class="ach-detail-medal">${esc(def.badge)}</div>
+        <h3 style="font-size:19px;font-weight:900;color:#FFF5D6;margin-bottom:4px;">${esc(def.name)}</h3>
+        <div style="font-size:12.5px;color:#D0C9E6;line-height:1.5;">${esc(def.lore)}</div>
+        <div class="ach-info-box">
+          <div style="color:${def.glow};font-weight:800;margin-bottom:4px;">⏱ 获得时间：${esc(rec.UnlockedAt || '已解锁')}</div>
+          <div style="color:#FFE288;font-weight:800;">📜 达成条件：</div>
+          <div style="color:#EFEBF9;margin-top:2px;">${esc(def.condition)}</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn" id="btnReplayAchBgm" style="flex:1.15;background:#2C2444;color:#FFE48A;border-color:${def.color};">🎵 重播专属宏大 BGM</button>
+          <button class="btn" id="btnBackAchHall" style="flex:0.85;background:${def.color};color:#1B140C;border-color:#FFF0B8;">返回殿堂</button>
+        </div>
+      </div>
+    `, 'ach-hall');
+
+    document.getElementById('btnReplayAchBgm').onclick = () => audio.playAchievementBgm(def.musicStyle);
+    document.getElementById('btnBackAchHall').onclick = showAchievementsModal;
+  }
+
   // ==================== 启动初始化与巡逻定时 ====================
   function checkOfflinePatrolAndNotify() {
     const res = engine.settleOfflinePatrol();
@@ -1424,8 +1524,16 @@
 
   function init() {
     // 绑定顶栏与底栏
+    const btnAch = document.getElementById('btnAchievements');
+    if (btnAch) btnAch.onclick = showAchievementsModal;
     document.getElementById('btnNotice').onclick = showNoticeModal;
     document.getElementById('btnSettings').onclick = showSettingsModal;
+
+    engine.onAchievementUnlocked((def) => {
+      if (engine.data.Settings.EnableSound) audio.playAchievementBgm(def.musicStyle);
+      showToast(`🏆 荣耀成就觉醒：【${def.name}】！点击顶栏「🏆」鉴赏专属乐章与勋章！`);
+      updateChrome();
+    });
     document.getElementById('modalRoot').onclick = (e) => {
       if (e.target.id === 'modalRoot') closeModal();
     };

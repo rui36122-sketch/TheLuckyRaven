@@ -117,7 +117,7 @@ window.TLR_ENGINE = (function () {
 
   function createDefaultSave() {
     return {
-      SchemaVersion: 4,
+      SchemaVersion: 5,
       Coins: 0,
       TotalInteractions: 0,
       TotalBoxesDropped: 0,
@@ -144,6 +144,7 @@ window.TLR_ENGINE = (function () {
       Inventory: [],
       ForgedItems: [],
       ShowcaseItems: [],
+      Achievements: [],
       Codex: [],
       ShopOffers: [],
       Settings: {
@@ -158,7 +159,7 @@ window.TLR_ENGINE = (function () {
   function normalizeSave(raw) {
     const def = createDefaultSave();
     const d = Object.assign({}, def, raw || {});
-    d.SchemaVersion = 4;
+    d.SchemaVersion = 5;
     d.Coins = Math.max(0, Number(d.Coins) || 0);
     d.TotalInteractions = Math.max(0, Number(d.TotalInteractions) || 0);
     d.TotalBoxesDropped = Math.max(0, Number(d.TotalBoxesDropped) || 0);
@@ -175,6 +176,7 @@ window.TLR_ENGINE = (function () {
     d.Inventory = Array.isArray(d.Inventory) ? d.Inventory : [];
     d.ForgedItems = Array.isArray(d.ForgedItems) ? d.ForgedItems : [];
     d.ShowcaseItems = Array.isArray(d.ShowcaseItems) ? d.ShowcaseItems : [];
+    d.Achievements = Array.isArray(d.Achievements) ? d.Achievements : [];
     d.Codex = Array.isArray(d.Codex) ? d.Codex : [];
     d.ShopOffers = Array.isArray(d.ShopOffers) ? d.ShopOffers : [];
     d.Settings = Object.assign({}, def.Settings, d.Settings || {});
@@ -248,6 +250,88 @@ window.TLR_ENGINE = (function () {
       },
       playTap() {
         tone(540 + Math.random() * 140, 0, 0.08, 0.07, 'sine');
+      },
+      playAchievementBgm(style) {
+        const c = getCtx();
+        if (!c) return;
+        const playVoice = (freq, startOff, dur, gainVal, mode) => {
+          const now = c.currentTime + startOff;
+          const filter = c.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(mode === 'organ' ? 1900 : (mode === 'brass' ? 2400 : 3400), now);
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          const atk = mode === 'choir' ? 0.12 : (mode === 'organ' ? 0.05 : 0.018);
+          g.gain.exponentialRampToValueAtTime(Math.max(0.001, gainVal), now + atk);
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0008, gainVal * 0.62), now + dur * 0.72);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          filter.connect(g);
+          g.connect(c.destination);
+          const mults = mode === 'organ' ? [[1, 'sawtooth'], [2, 'triangle']]
+                      : mode === 'choir' ? [[1, 'triangle'], [1.004, 'sine']]
+                      : mode === 'bell' ? [[1, 'sine'], [2.75, 'sine']]
+                      : [[1, 'sawtooth'], [1.003, 'triangle']];
+          mults.forEach(([m, t], idx) => {
+            const osc = c.createOscillator();
+            osc.type = t;
+            osc.frequency.setValueAtTime(freq * m, now);
+            const og = c.createGain();
+            og.gain.value = idx === 0 ? 0.72 : 0.28;
+            osc.connect(og);
+            og.connect(filter);
+            osc.start(now);
+            osc.stop(now + dur + 0.05);
+          });
+        };
+        const scores = {
+          HeroicMarch: [
+            [146.83,0,1.3,0.12,'organ'],[220,0,1.25,0.09,'organ'],[293.66,0,0.34,0.11,'brass'],[293.66,0.32,0.18,0.10,'brass'],
+            [369.99,0.48,0.42,0.11,'brass'],[440,0.88,0.5,0.12,'brass'],[110,1.25,1.3,0.11,'organ'],[587.33,1.32,0.42,0.12,'brass'],
+            [554.37,1.72,0.28,0.10,'brass'],[587.33,1.98,0.36,0.11,'brass'],[659.25,2.32,0.45,0.12,'brass'],
+            [146.83,2.70,1.8,0.13,'organ'],[293.66,2.70,1.75,0.10,'choir'],[739.99,2.72,1.6,0.11,'brass'],[1174.66,2.85,1.4,0.07,'bell']
+          ],
+          RoyalGoldenChime: [
+            [98,0,1.6,0.12,'organ'],[196,0,1.5,0.09,'choir'],[783.99,0.02,0.7,0.09,'bell'],[987.77,0.18,0.7,0.09,'bell'],
+            [1174.66,0.34,0.85,0.10,'bell'],[392,0.56,0.65,0.11,'brass'],[493.88,0.95,0.65,0.11,'brass'],
+            [130.81,1.38,1.25,0.11,'organ'],[587.33,1.42,0.55,0.11,'brass'],[659.25,1.88,0.65,0.11,'brass'],
+            [98,2.45,1.95,0.13,'organ'],[293.66,2.45,1.85,0.10,'choir'],[783.99,2.48,1.7,0.11,'brass'],[1567.98,2.72,1.5,0.07,'bell']
+          ],
+          GrandOverture: [
+            [87.31,0,1.45,0.12,'organ'],[174.61,0,1.4,0.10,'brass'],[349.23,0.06,0.45,0.11,'brass'],[440,0.45,0.45,0.11,'brass'],
+            [523.25,0.84,0.6,0.12,'brass'],[116.54,1.38,1.15,0.11,'organ'],[466.16,1.40,0.5,0.10,'choir'],[587.33,1.80,0.5,0.11,'brass'],
+            [659.25,2.22,0.42,0.11,'brass'],[87.31,2.58,1.9,0.13,'organ'],[698.46,2.60,1.7,0.12,'brass'],[1046.5,2.66,1.45,0.08,'bell']
+          ],
+          PolarAuroraHymn: [
+            [82.41,0,1.8,0.11,'organ'],[164.81,0,1.8,0.10,'choir'],[246.94,0.08,1.4,0.09,'choir'],[659.25,0.24,0.85,0.08,'bell'],
+            [783.99,0.55,0.85,0.08,'bell'],[987.77,0.90,1.0,0.08,'bell'],[130.81,1.45,1.35,0.11,'organ'],[523.25,1.48,0.65,0.11,'brass'],
+            [587.33,2.00,0.6,0.11,'brass'],[98,2.55,2.0,0.13,'organ'],[196,2.55,1.95,0.10,'choir'],[783.99,2.58,1.8,0.11,'brass'],[1567.98,2.8,1.5,0.07,'bell']
+          ],
+          CosmicLaunchAnthem: [
+            [110,0,1.5,0.12,'organ'],[220,0,0.55,0.10,'brass'],[329.63,0.32,0.45,0.10,'brass'],[440,0.64,0.45,0.11,'brass'],
+            [523.25,0.96,0.45,0.11,'brass'],[146.83,1.30,1.15,0.11,'organ'],[587.33,1.34,0.45,0.11,'brass'],[659.25,1.74,0.55,0.11,'brass'],
+            [164.81,2.20,0.65,0.11,'organ'],[783.99,2.24,0.45,0.11,'brass'],[110,2.62,1.95,0.13,'organ'],[220,2.62,1.9,0.10,'choir'],
+            [880,2.64,1.8,0.12,'brass'],[1108.73,2.70,1.65,0.09,'choir'],[1318.51,2.82,1.55,0.08,'bell']
+          ],
+          GrayFogCathedral: [
+            [73.42,0,2.0,0.13,'organ'],[146.83,0,1.95,0.11,'organ'],[220,0,1.9,0.10,'choir'],[587.33,0.12,1.15,0.09,'bell'],
+            [523.25,0.75,0.9,0.09,'choir'],[116.54,1.30,1.35,0.12,'organ'],[349.23,1.32,1.25,0.10,'choir'],[698.46,1.42,0.95,0.09,'bell'],
+            [130.81,1.98,0.9,0.11,'organ'],[659.25,2.02,0.75,0.11,'brass'],[73.42,2.70,2.1,0.14,'organ'],[293.66,2.70,2.05,0.10,'choir'],
+            [739.99,2.72,1.9,0.11,'brass'],[880,2.76,1.85,0.10,'choir'],[1174.66,2.85,1.75,0.08,'bell']
+          ],
+          RavenKingCoronation: [
+            [65.41,0,1.65,0.13,'organ'],[130.81,0,1.6,0.11,'organ'],[261.63,0.02,0.38,0.11,'brass'],[392,0.36,0.38,0.11,'brass'],
+            [523.25,0.70,0.65,0.12,'brass'],[659.25,0.72,0.7,0.10,'choir'],[116.54,1.35,1.15,0.12,'organ'],[587.33,1.38,0.5,0.11,'brass'],
+            [698.46,1.85,0.55,0.12,'brass'],[98,2.35,0.65,0.12,'organ'],[783.99,2.38,0.55,0.12,'brass'],[987.77,2.45,0.55,0.09,'bell'],
+            [65.41,2.90,2.1,0.14,'organ'],[523.25,2.92,2.0,0.11,'choir'],[1046.5,2.94,1.9,0.12,'brass'],[1318.51,3.00,1.8,0.10,'choir'],[1567.98,3.10,1.7,0.08,'bell']
+          ],
+          SymphonicFanfare: [
+            [130.81,0,1.5,0.12,'organ'],[196,0,1.45,0.10,'choir'],[392,0.04,0.36,0.11,'brass'],[523.25,0.36,0.42,0.12,'brass'],
+            [659.25,0.76,0.52,0.12,'brass'],[87.31,1.26,1.25,0.12,'organ'],[698.46,1.28,0.55,0.12,'brass'],[783.99,1.80,0.65,0.12,'brass'],
+            [130.81,2.40,1.95,0.13,'organ'],[261.63,2.40,1.9,0.10,'choir'],[1046.5,2.42,1.75,0.12,'brass'],[1567.98,2.60,1.55,0.08,'bell']
+          ]
+        };
+        const seq = scores[style] || scores.SymphonicFanfare;
+        seq.forEach(([f, st, du, gv, md]) => playVoice(f, st, du, gv, md));
       }
     };
   })();
@@ -259,11 +343,76 @@ window.TLR_ENGINE = (function () {
       this.recentTaps = []; // 隐藏机制：追踪最近 120 秒内主动互动频率
       this.stepBuffer = 0;  // 距离下一次走路判定已累计的步数
       this.listeners = [];
+      this.achievementListeners = [];
       this.load();
     }
 
     onChange(fn) { this.listeners.push(fn); }
-    emit() { this.listeners.forEach((fn) => { try { fn(); } catch (e) {} }); }
+    onAchievementUnlocked(fn) { this.achievementListeners.push(fn); }
+    emit() {
+      this.evaluateAchievements(true);
+      this.listeners.forEach((fn) => { try { fn(); } catch (e) {} });
+    }
+
+    getAchievementMap() {
+      const map = {};
+      (this.data.Achievements || []).forEach((r) => { if (r && r.Id && !map[r.Id]) map[r.Id] = r; });
+      return map;
+    }
+
+    getUnlockedAchievementCount() {
+      return Object.keys(this.getAchievementMap()).length;
+    }
+
+    evaluateAchievements(fireEvents) {
+      if (!Array.isArray(this.data.Achievements)) this.data.Achievements = [];
+      const unlocked = {};
+      this.data.Achievements.forEach((r) => { if (r && r.Id) unlocked[r.Id] = true; });
+      const codexSet = {};
+      (this.data.Codex || []).forEach((c) => { if (c && c.ItemId) codexSet[c.ItemId] = true; });
+      const sc = this.evaluateShowcase();
+
+      const allCodex = CAT.ITEMS.every((it) => !!codexSet[it.id]);
+      const allSets = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasHaoSet && sc.HasChenSet
+        && sc.HasBogeSet && sc.HasRuiSet && sc.HasPengSet && sc.HasCabbageSet && sc.HasGoldSet;
+      const coins100k = (this.data.Coins || 0) >= 100000;
+      const slips2000 = (this.data.ReimbursementSlipCount || 0) >= 2000;
+      const northeast = sc.HasBogeSet && sc.HasRuiSet;
+      const tigers = sc.HasRuiSet && sc.HasHaoSet && sc.HasChenSet;
+      const allTarot = (CAT.TAROT_IDS || []).length > 0 && CAT.TAROT_IDS.every((tid) => !!codexSet[tid]);
+
+      const nowStr = formatNow(true);
+      const newly = [];
+      const grant = (id, ok) => {
+        if (!ok || unlocked[id]) return;
+        const def = CAT.ACHIEVEMENT_BY_ID && CAT.ACHIEVEMENT_BY_ID[id];
+        if (!def) return;
+        this.data.Achievements.push({ Id: id, UnlockedAt: nowStr });
+        unlocked[id] = true;
+        newly.push(def);
+      };
+
+      grant('ach_codex_1', allCodex);
+      grant('ach_sets_1', allSets);
+      grant('ach_coins_100k', coins100k);
+      grant('ach_slips_2000', slips2000);
+      grant('ach_northeast_1', northeast);
+      grant('ach_aerospace_tigers', tigers);
+      grant('ach_tarot_club', allTarot);
+
+      const allOthers = (CAT.ACHIEVEMENTS || []).every((a) => a.id === 'ach_raven_king_1' || !!unlocked[a.id]);
+      grant('ach_raven_king_1', allOthers);
+
+      if (newly.length > 0) {
+        this.save();
+        if (fireEvents) {
+          newly.forEach((def) => {
+            this.achievementListeners.forEach((fn) => { try { fn(def); } catch (e) {} });
+          });
+        }
+      }
+      return newly;
+    }
 
     load() {
       let isFirst = false;
@@ -285,6 +434,7 @@ window.TLR_ENGINE = (function () {
       if (this.data.ShopOffers.length !== 3) {
         this._refreshShop();
       }
+      this.evaluateAchievements(false);
       this.save();
     }
 
