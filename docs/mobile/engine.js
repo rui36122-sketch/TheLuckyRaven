@@ -129,6 +129,7 @@ window.TLR_ENGINE = (function () {
       ManualShopRefreshCount: 0,
       DragonScaleCount: 0,
       ReimbursementSlipCount: 0,
+      PinkVoucherCount: 0,
       ShopHasDragonScale: false,
       ShopDragonScalePurchased: false,
       SlotTotalSpins: 0,
@@ -171,6 +172,7 @@ window.TLR_ENGINE = (function () {
     d.BoxesOpenedSinceShopRefresh = Math.max(0, Number(d.BoxesOpenedSinceShopRefresh) || 0);
     d.DragonScaleCount = Math.max(0, Number(d.DragonScaleCount) || 0);
     d.ReimbursementSlipCount = Math.max(0, Number(d.ReimbursementSlipCount) || 0);
+    d.PinkVoucherCount = Math.max(0, Number(d.PinkVoucherCount) || 0);
     d.SlotTotalSpins = Math.max(0, Number(d.SlotTotalSpins) || 0);
     d.SlotPityRed = Math.max(0, Number(d.SlotPityRed) || 0);
     d.SlotPityPink = Math.max(0, Number(d.SlotPityPink) || 0);
@@ -521,6 +523,7 @@ window.TLR_ENGINE = (function () {
       const rw = CAT.CURRENT_UPDATE_REWARD;
       this.data.LastClaimedUpdateRewardVersion = CAT.APP_VERSION;
       const src = `v${CAT.APP_VERSION} 版本更新奖励`;
+      if (rw.pinkVouchers > 0) this.data.PinkVoucherCount = (this.data.PinkVoucherCount || 0) + rw.pinkVouchers;
       for (let i = 0; i < (rw.pink || 0); i++) this._createBox(6, src);
       for (let i = 0; i < (rw.red || 0); i++) this._createBox(5, src);
       for (let i = 0; i < (rw.gold || 0); i++) this._createBox(4, src);
@@ -530,6 +533,17 @@ window.TLR_ENGINE = (function () {
       this.save();
       this.emit();
       return `🎁 已自动发放 v${CAT.APP_VERSION} 版本更新奖励：${rw.summary}！`;
+    }
+
+    redeemPinkVoucher(itemId) {
+      if ((this.data.PinkVoucherCount || 0) <= 0) return { ok: false, message: '当前没有可用的限定物品自选兑换券' };
+      const def = CAT.ITEM_BY_ID[itemId];
+      if (!def || def.rarity !== 6) return { ok: false, message: '请选择有效的粉色·限定物品' };
+      this.data.PinkVoucherCount--;
+      const isNew = this._addNormalItem(def.id);
+      this.save();
+      this.emit();
+      return { ok: true, item: def, isNew, message: `🎟 兑换成功！获得粉色·限定「${def.name}」${isNew ? ' ★新图鉴' : ''}！` };
     }
 
     hasUnseenNotice() {
@@ -1449,6 +1463,65 @@ window.TLR_ENGINE = (function () {
       this.emit();
       const def = CAT.ITEM_BY_ID[e.ItemId];
       return { ok: true, message: `已将「${def ? def.name : e.ItemId}」取回仓库！` };
+    }
+
+    autoFillRoleSet(setId) {
+      const set = CAT.ROLE_SETS.find((s) => s.id === setId);
+      if (!set) return { ok: false, added: 0, message: '未找到该套装' };
+      const placed = {};
+      let curSetCnt = 0, curFigCnt = 0;
+      this.data.ShowcaseItems.forEach((e) => {
+        placed[e.ItemId] = true;
+        if (isFigurineItem(e.ItemId)) curFigCnt++;
+        else if (isRoleSetItem(e.ItemId)) curSetCnt++;
+      });
+
+      let added = 0;
+      set.itemIds.forEach((itemId) => {
+        if (placed[itemId]) return;
+        const isFig = isFigurineItem(itemId);
+        if (isFig && curFigCnt >= MAX_FIGURINE_SHOWCASE) return;
+        if (!isFig && curSetCnt >= MAX_SET_SHOWCASE) return;
+
+        let bestIdx = -1;
+        for (let i = 0; i < this.data.ForgedItems.length; i++) {
+          if (this.data.ForgedItems[i].ItemId === itemId) {
+            if (bestIdx < 0 || (this.data.ForgedItems[i].EnhanceLevel || 0) > (this.data.ForgedItems[bestIdx].EnhanceLevel || 0)) bestIdx = i;
+          }
+        }
+        let entry = null;
+        if (bestIdx >= 0) {
+          const fi = this.data.ForgedItems.splice(bestIdx, 1)[0];
+          entry = {
+            Uid: fi.Uid, ItemId: fi.ItemId, EnhanceLevel: fi.EnhanceLevel || 0,
+            ChenFreeShieldUsed: !!fi.ChenFreeShieldUsed, DragonScaleShieldsUsed: fi.DragonScaleShieldsUsed || 0,
+            BogeSuccessStacks: fi.BogeSuccessStacks || 0
+          };
+        } else if (this._getNormalCount(itemId) > 0) {
+          this._consumeNormal(itemId, 1);
+          entry = { Uid: uid(), ItemId: itemId, EnhanceLevel: 0, ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0 };
+        }
+        if (entry) {
+          this.data.ShowcaseItems.push(entry);
+          placed[itemId] = true;
+          if (isFig) curFigCnt++; else curSetCnt++;
+          added++;
+        }
+      });
+
+      if (added <= 0) return { ok: false, added: 0, message: '仓库中没有该套装尚未放入的新组件（或套装展位已满）' };
+      const after = this.evaluateShowcase();
+      if (after.HasCabbageSet) this.data.PermanentCabbageForgeBonus = true;
+      this.save();
+      this.emit();
+      const haveNow = set.itemIds.filter((id) => !!placed[id]).length;
+      const active = haveNow === set.itemIds.length;
+      return {
+        ok: true, added,
+        message: active
+          ? `✨ 一键补齐成功！放入 ${added} 件，【${set.name}】已集齐并激活！`
+          : `✨ 已一键放入 ${added} 件【${set.name}】组件（进度 ${haveNow}/${set.itemIds.length}）！`
+      };
     }
 
     evaluateShowcase() {

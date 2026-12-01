@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v2.12.2 数值及 133 件藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v2.12.4 数值及 133 件藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "2.12.2";
+  const APP_VERSION = "2.12.4";
   const SHEET_COLS = 17;
   const SHEET_ROWS = 17;
-  const CURRENT_UPDATE_REWARD = { version: "2.12.2", pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "2.12.4", pinkVouchers: 1, pink: 0, red: 0, gold: 0, bonusItemId: "", summary: "限定物品自选兑换券 × 1" };
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
     { tier: 1, colorName: "绿色", label: "正常", weight: 27.5, cardBg: "#EDF8EE", border: "#54A26C", badgeBg: "#D4EFDA", badgeText: "#28683E", boxBody: "#76C286", boxLid: "#5CA86E", boxRibbon: "#F6EAB2", glow: "#69BE7D", dark: false },
@@ -320,8 +320,19 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
-      version: "v2.12.1",
+      version: "v2.12.4",
       date: "最新小更新",
+      title: "收藏室与套装简约高端改版 · 限定自选兑换券",
+      reward: "🎟 限定物品自选兑换券 × 1（全部粉色·限定任选 1 件！）",
+      items: [
+        "本次更新赠送「🎟 限定物品自选兑换券 × 1」，在主页或仓库点击兑换横幅即可从所有粉色·限定物品中自选 1 件直接获得！",
+        "收藏室清爽分流：套装物品不再显示在「自由展柜」中，收藏室与套装内所有物品统一按「品质从高到低」排序！",
+        "专有套装全新简约高端升级：每页 4 套分页浏览，默认折叠为精致礼卡，点击卡片手动展开/收起配方，并新增每个套装「+ 一键补齐」按钮！"
+      ]
+    },
+    {
+      version: "v2.12.1",
+      date: "历史版本",
       title: "命运占卜 · 50% 命运许愿 · 塔罗会 5.0× · 商店刷新升级",
       reward: "粉色·限定礼盒 × 3 + 典藏限定「诡秘之主手办」× 1",
       items: [

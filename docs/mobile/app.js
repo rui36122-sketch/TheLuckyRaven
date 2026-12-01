@@ -25,6 +25,8 @@
     forgeUseScale: true,
     forgeBanner: '',
     synthSlots: [],
+    setPage: 0,
+    expandedSets: {},
     ravenBubble: '点我可以摸摸渡鸦！切后台放我每 5 分钟自由巡逻，或开启走路掉盒哦～',
     toastTimer: null
   };
@@ -148,6 +150,69 @@
     });
   }
 
+  function renderPinkVoucherBanner() {
+    const cnt = engine.data.PinkVoucherCount || 0;
+    if (cnt <= 0) return '';
+    return `<div class="card btn-open-pink-voucher" style="cursor:pointer;background:linear-gradient(135deg,#3A1A36,#201228);border:2px solid #F080B6;color:#FFF0F8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;">
+      <div>
+        <div style="font-size:13.5px;font-weight:900;color:#FFD6EC;">🎟 限定物品自选兑换券 × ${cnt}</div>
+        <div style="font-size:11px;color:#E6BED6;margin-top:2px;">可在全部粉色·限定物品中任选 1 件直接获得！</div>
+      </div>
+      <span class="btn btn-xs" style="background:#E45698;color:#fff;border-color:#FFD28A;flex-shrink:0;">立即自选 ›</span>
+    </div>`;
+  }
+
+  function showPinkVoucherModal() {
+    const cnt = engine.data.PinkVoucherCount || 0;
+    if (cnt <= 0) { showToast('当前没有可用的限定物品自选兑换券'); return; }
+    const codexSet = {};
+    engine.data.Codex.forEach((c) => { codexSet[c.ItemId] = true; });
+    const pinks = (CAT.ITEMS_BY_RARITY[6] || []).slice().sort((a, b) => {
+      const an = !codexSet[a.id], bn = !codexSet[b.id];
+      if (an !== bn) return an ? -1 : 1;
+      return b.price - a.price;
+    });
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:15.5px;color:#FFD6EC;">🎟 限定物品自选兑换中心 (剩 ${cnt} 张)</h3>
+        <button class="btn btn-xs" id="btnClosePv" style="background:#2A2240;color:#FFE48A;border-color:#D8A438;">关闭</button>
+      </div>
+      <div style="font-size:11.5px;color:#D8C4E4;margin-bottom:8px;">在全部粉色·限定珍品中任选 1 件直接获得（★未收录 已为你自动置顶）：</div>
+      <div class="item-grid" style="max-height:56vh;overflow-y:auto;">
+        ${pinks.map((it) => {
+          const m = ENG.getMeta(it.rarity);
+          const isNew = !codexSet[it.id];
+          return `<div class="item-card pv-pick-item" data-id="${it.id}" style="cursor:pointer;background:${m.cardBg};border-color:${isNew ? '#FFD28A' : m.border};color:var(--ink);">
+            <div class="top-row">
+              <span class="tag-mini" style="background:${isNew ? '#E25698' : m.badgeBg};color:${isNew ? '#fff' : m.badgeText};">${isNew ? '★未收录' : '已收录'}</span>
+              <span style="font-size:10px;font-weight:800;">${it.price}币</span>
+            </div>
+            ${itemSpriteHtml(it.id, 46, false)}
+            <div class="item-name">${esc(it.name)}</div>
+            <div class="item-sub" style="font-size:10px;">${esc(ENG.getRoleSetLabelForItem(it.id) || it.subtitle)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    `, 'ach-hall');
+    document.getElementById('btnClosePv').onclick = closeModal;
+    document.querySelectorAll('.pv-pick-item').forEach((el) => {
+      el.onclick = () => {
+        const it = CAT.ITEM_BY_ID[el.dataset.id];
+        if (!it) return;
+        confirmDialog('确认自选兑换粉色限定',
+          `确定消耗 1 张「限定物品自选兑换券」，直接获得粉色·限定 <b>【${esc(it.name)}】</b>（价值 ${it.price.toLocaleString()} 仿真币）吗？`,
+          '确认兑换', 'btn-leaf', () => {
+            const r = engine.redeemPinkVoucher(it.id);
+            if (!r.ok) { showToast(r.message); return; }
+            if (engine.data.Settings.EnableSound) audio.playOpen(6, false, false);
+            showToast(r.message);
+            showItemRevealModal(r.item, 0, false, r.isNew, true, null);
+            render();
+          });
+      };
+    });
+  }
+
   function render() {
     updateChrome();
     const main = document.getElementById('mainView');
@@ -156,6 +221,7 @@
     else if (ui.tab === 'shop') renderShopOrSlot(main);
     else if (ui.tab === 'forge') renderForgeOrSynth(main);
     else if (ui.tab === 'showcase') renderShowcaseOrCodex(main);
+    main.querySelectorAll('.btn-open-pink-voucher').forEach((el) => { el.onclick = showPinkVoucherModal; });
   }
 
   // ==================== Tab 1: 礼盒 + 离线巡逻 + 渡鸦互动 + 走路掉盒 ====================
@@ -171,9 +237,10 @@
     const walkOn = pedometer.active;
     const stepsProg = `${engine.stepBuffer}/${ENG.STEPS_PER_ROLL}`;
 
-    let boxSectionHtml = '';
+    const bannerHtml = renderPinkVoucherBanner();
+    let boxSectionHtml = bannerHtml;
     if (!sel) {
-      boxSectionHtml = `
+      boxSectionHtml += `
         <div class="card" style="text-align:center;padding:18px 12px;">
           <div style="font-size:15px;font-weight:800;margin-bottom:6px;">当前没有待开启的礼盒</div>
           <div style="font-size:12px;color:var(--ink-sub);line-height:1.6;">
@@ -183,7 +250,7 @@
     } else {
       const m = ENG.getMeta(sel.RarityValue);
       const cabMode = sc.HasCabbageSet;
-      boxSectionHtml = `
+      boxSectionHtml += `
         <div class="card box-hero" style="background:${m.cardBg};border-color:${m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
           <div style="font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:${m.badgeBg};color:${m.badgeText};">
             ${cabMode ? '🥬 卷心菜·' : ''}${m.colorName} · ${m.label}礼盒（队列共 ${boxes.length} 个）
@@ -1104,15 +1171,20 @@
   }
 
   function renderCabinetBody(main, topHtml, sc, figurineOnly) {
-    const list = sc.Items.filter((ev) => (figurineOnly ? ev.IsFigurineItem : !ev.IsFigurineItem));
+    // 自由展柜不再显示套装物品，且全部按品质从高到低排序！
+    const list = sc.Items
+      .filter((ev) => (figurineOnly ? ev.IsFigurineItem : (!ev.IsFigurineItem && !ev.IsSetItem)))
+      .slice()
+      .sort((a, b) => (b.Def.rarity - a.Def.rarity) || ((b.Entry.EnhanceLevel || 0) - (a.Entry.EnhanceLevel || 0)) || (b.Power - a.Power));
+
     main.innerHTML = `${topHtml}
       ${list.length === 0
-        ? `<div class="card" style="text-align:center;padding:26px 12px;color:var(--ink-sub);font-size:13px;${figurineOnly ? 'background:#FFF5FA;border-color:#E25E9E;' : ''}">${figurineOnly ? '手办专属展柜还是空的～收集老冰、阿皓、阿宸、伯格、阿睿、雪人等典藏手办后点「+放入」即可摆进玻璃手办柜！' : '收藏展柜还是空的，点上方「套装」查看九大专有套装配方或「+放入」陈列珍宝！'}</div>`
+        ? `<div class="card" style="text-align:center;padding:26px 12px;color:var(--ink-sub);font-size:13px;${figurineOnly ? 'background:#FFF5FA;border-color:#E25E9E;' : ''}">${figurineOnly ? '手办专属展柜还是空的～收集典藏手办后点「+放入」即可摆进玻璃手办柜！' : '自由展柜还是空的～套装组件已在「套装」分页独立收纳，点「+放入」可陈列非套装珍宝！'}</div>`
         : `<div class="item-grid">${list.map((ev) => {
             const m = ENG.getMeta(ev.Def.rarity);
-            const kBg = ev.IsFigurineItem ? '#E25E9E' : (ev.IsSetItem ? '#8456CC' : 'var(--sub)');
-            const kFg = (ev.IsFigurineItem || ev.IsSetItem) ? '#fff' : 'var(--ink-sub)';
-            const kTxt = ev.IsFigurineItem ? '手办' : (ev.IsSetItem ? '套装' : '自由');
+            const kBg = ev.IsFigurineItem ? '#E25E9E' : 'var(--sub)';
+            const kFg = ev.IsFigurineItem ? '#fff' : 'var(--ink-sub)';
+            const kTxt = ev.IsFigurineItem ? '手办' : '自由';
             return `<div class="item-card" style="background:${m.cardBg};border-color:${figurineOnly ? '#E25E9E' : m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
               <div class="top-row">
                 <span class="tag-mini" style="background:${kBg};color:${kFg};">${kTxt}</span>
@@ -1143,25 +1215,57 @@
       if (!bestOwned[ov.ItemId] || ov.EnhanceLevel > bestOwned[ov.ItemId].EnhanceLevel) bestOwned[ov.ItemId] = ov;
     });
 
-    main.innerHTML = `${topHtml}
-      ${CAT.ROLE_SETS.map((set) => {
+    const perPage = 4;
+    const totalPages = Math.max(1, Math.ceil(CAT.ROLE_SETS.length / perPage));
+    if (ui.setPage < 0) ui.setPage = 0;
+    if (ui.setPage >= totalPages) ui.setPage = totalPages - 1;
+    const pageSets = CAT.ROLE_SETS.slice(ui.setPage * perPage, (ui.setPage + 1) * perPage);
+
+    const pagerHtml = `
+      <div class="card" style="padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#FCF9F1;">
+        <button class="btn btn-xs ${ui.setPage > 0 ? '' : 'btn-muted'}" id="btnSetPrev" ${ui.setPage > 0 ? '' : 'disabled'}>‹ 上一页</button>
+        <div style="display:flex;align-items:center;gap:4px;">
+          ${Array.from({ length: totalPages }, (_, p) => `
+            <button class="btn btn-xs set-pg-btn" data-pg="${p}" style="min-width:28px;${p === ui.setPage ? 'background:#241F30;color:#FFE48A;border-color:#E4B242;' : ''}">${p + 1}</button>
+          `).join('')}
+        </div>
+        <button class="btn btn-xs ${ui.setPage < totalPages - 1 ? '' : 'btn-muted'}" id="btnSetNext" ${ui.setPage < totalPages - 1 ? '' : 'disabled'}>下一页 ›</button>
+      </div>`;
+
+    main.innerHTML = `${topHtml}${pagerHtml}
+      ${pageSets.map((set) => {
         const have = set.itemIds.filter((id) => !!placedMap[id]).length;
+        const canFill = set.itemIds.filter((id) => !placedMap[id] && !!bestOwned[id]).length;
         const active = have === set.itemIds.length;
-        return `<div class="set-card" style="border-color:${active ? set.aura : 'var(--border)'};background:${active ? '#FFFBEF' : 'var(--card)'};">
-          <div class="set-head">
-            ${set.npc ? `<img class="npc-avatar" src="${set.npc}" style="border-color:${set.aura};" alt="${esc(set.name)}" />` : ''}
+        const expanded = !!ui.expandedSets[set.id];
+        const pct = Math.round((have / Math.max(1, set.itemIds.length)) * 100);
+        const sortedIds = set.itemIds.slice().sort((a, b) => {
+          const da = CAT.ITEM_BY_ID[a], db = CAT.ITEM_BY_ID[b];
+          return ((db ? db.rarity : 0) - (da ? da.rarity : 0)) || ((db ? db.price : 0) - (da ? da.price : 0));
+        });
+        return `<div class="set-card" style="border-color:${active ? set.aura : 'var(--border)'};background:${active ? '#FFFBEF' : 'var(--card)'};border-left:5px solid ${set.aura};">
+          <div class="set-head set-toggle-head" data-sid="${set.id}" style="cursor:pointer;margin-bottom:${expanded ? '8px' : '0'};">
+            ${set.npc ? `<img class="npc-avatar" src="${set.npc}" style="border-color:${set.aura};width:48px;height:48px;" alt="${esc(set.name)}" />` : ''}
             <div style="flex:1;min-width:0;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:13.5px;font-weight:800;">${esc(set.name)}</span>
-                <span class="tag-mini" style="background:var(--gold-bg);color:#8A4F0A;">${set.mult}×</span>
-                <span class="tag-mini" style="background:${active ? set.aura : 'var(--sub)'};color:${active ? '#fff' : 'var(--ink-sub)'};">${active ? '★已激活' : `${have}/${set.itemIds.length}`}</span>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span style="font-size:13.5px;font-weight:800;">${esc(set.name)}</span>
+                  <span class="tag-mini" style="background:var(--gold-bg);color:#8A4F0A;">${set.mult}×</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                  ${canFill > 0 ? `<button class="btn btn-xs btn-leaf set-autofill" data-sid="${set.id}" style="padding:3px 7px;font-size:10.5px;">+补齐(${canFill})</button>` : ''}
+                  <span class="tag-mini" style="background:${expanded ? '#241F30' : 'var(--sub)'};color:${expanded ? '#FFE48A' : 'var(--ink)'};border:1px solid ${expanded ? '#E4B242' : 'var(--border)'};">${expanded ? '收起 ▴' : '展开 ▾'}</span>
+                </div>
               </div>
-              <div style="font-size:11px;color:var(--ink-sub);margin-top:3px;">${esc(set.lore)}</div>
-              <div style="font-size:11.5px;font-weight:800;color:${active ? 'var(--leaf-dark)' : 'var(--ink)'};margin-top:3px;">效果：${esc(set.bonus)}</div>
+              <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+                <span class="tag-mini" style="background:${active ? set.aura : 'var(--sub)'};color:${active ? '#fff' : 'var(--ink-sub)'};">${active ? '★已激活' : `${have}/${set.itemIds.length}`}</span>
+                <div class="progress-bar" style="flex:1;margin-top:0;height:6px;"><div class="progress-fill" style="width:${pct}%;background:${set.aura};"></div></div>
+              </div>
+              <div style="font-size:11px;font-weight:700;color:${active ? 'var(--leaf-dark)' : 'var(--ink-sub)'};margin-top:4px;">${esc(set.bonus)}</div>
             </div>
           </div>
-          <div class="set-slots">
-            ${set.itemIds.map((id) => {
+          ${expanded ? `<div class="set-slots" style="border-top:1px solid var(--border);padding-top:8px;">
+            ${sortedIds.map((id) => {
               const it = CAT.ITEM_BY_ID[id];
               if (!it) return '';
               const m = ENG.getMeta(it.rarity);
@@ -1180,10 +1284,31 @@
                 </div>` : (bag ? `<button class="btn btn-xs btn-leaf set-put" data-uid="${bag.Uid || ''}" data-id="${it.id}" style="width:100%;margin-top:4px;font-size:10px;padding:3px;">放入</button>` : '')}
               </div>`;
             }).join('')}
-          </div>
+          </div>` : ''}
         </div>`;
       }).join('')}`;
 
+    const prevB = document.getElementById('btnSetPrev');
+    if (prevB) prevB.onclick = () => { if (ui.setPage > 0) { ui.setPage--; render(); } };
+    const nextB = document.getElementById('btnSetNext');
+    if (nextB) nextB.onclick = () => { if (ui.setPage < totalPages - 1) { ui.setPage++; render(); } };
+    main.querySelectorAll('.set-pg-btn').forEach((b) => { b.onclick = () => { ui.setPage = Number(b.dataset.pg); render(); }; });
+    main.querySelectorAll('.set-autofill').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const r = engine.autoFillRoleSet(b.dataset.sid);
+        if (r.ok && engine.data.Settings.EnableSound) audio.playCoin();
+        showToast(r.message);
+        render();
+      };
+    });
+    main.querySelectorAll('.set-toggle-head').forEach((el) => {
+      el.onclick = () => {
+        const sid = el.dataset.sid;
+        ui.expandedSets[sid] = !ui.expandedSets[sid];
+        render();
+      };
+    });
     main.querySelectorAll('.set-put').forEach((b) => { b.onclick = () => { const r = engine.moveToShowcase(b.dataset.uid || null, b.dataset.id); if (r.ok && engine.data.Settings.EnableSound) audio.playCoin(); showToast(r.message); render(); }; });
     main.querySelectorAll('.set-rem').forEach((b) => { b.onclick = () => { const r = engine.removeFromShowcase(b.dataset.uid); showToast(r.message); render(); }; });
     main.querySelectorAll('.set-enh').forEach((b) => { b.onclick = () => confirmShowcaseInPlaceForge(b.dataset.uid, () => render()); });
