@@ -1,5 +1,5 @@
 {
-  "version": "2.12.3",
-  "notes": "1. 修复打开「收藏室 → 套装图谱」时因 78 张塔罗会套装槽位单行越界导致的界面报错，升级为自适应多行网格展开 + 丝滑视口裁剪！2. 同步加固圆角绘图防御，确保任意窗口尺寸下永不报错。",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v2.12.3/TheLuckyRaven_Update.zip"
+  "version": "2.12.4",
+  "notes": "1. 本次 v2.12.4 小更新特别奖励：上线即赠「🎟 限定物品自选兑换券 × 1」，可在全部粉色·限定物品中自选 1 件直接获得！2. 收藏室清爽分流：套装物品不再出现在自由展柜，且收藏室与套装内物品全部按品质从高到低排序。3. 专有套装全新简约高端改版：默认折叠礼卡 + 手动点击展开/收起 + 每页 4 套分页浏览 + 每个套装新增「+ 一键补齐」按钮直接放入已拥有未放入组件！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v2.12.4/TheLuckyRaven_Update.zip"
 }
