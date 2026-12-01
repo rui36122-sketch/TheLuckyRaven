@@ -6,8 +6,9 @@ window.TLR_ENGINE = (function () {
   const PATROL_INTERVAL_MS = 5 * 60 * 1000; // 每 5 分钟巡逻一次
   const MAX_OFFLINE_PATROLS = 72;           // 单次离线最多补结算 72 轮（6 小时）
   const STEPS_PER_ROLL = 20;                // 每走 20 步触发 1 次礼盒掉落判定（iOS 与安卓完全统一）
-  const SHOP_REFRESH_COST = 30;
-  const SHOP_REFRESH_EVERY_BOXES = 50;
+  const SHOP_REFRESH_COST = 50;
+  const MAX_MANUAL_SHOP_REFRESHES = 10;
+  const SHOP_REFRESH_EVERY_BOXES = 30;
   const DRAGON_SCALE_PRICE = 300;
   const MAX_DRAGON_SCALES_PER_ITEM = 3;
   const MAX_BOGE_STACKS = 3;
@@ -17,7 +18,7 @@ window.TLR_ENGINE = (function () {
   const SLOT_PITY_RED = 99;
   const SLOT_PITY_PINK = 199;
   const MAX_NORMAL_SHOWCASE = 36;
-  const MAX_SET_SHOWCASE = 60;
+  const MAX_SET_SHOWCASE = 160;
   const MAX_FIGURINE_SHOWCASE = 24;
 
   const UPGRADE_DIFF = [0.0, 8.0, 2.5, 0.80, 0.25, 0.06, 0.015, 0.002];
@@ -125,6 +126,7 @@ window.TLR_ENGINE = (function () {
       TotalCoinsEarned: 0,
       LastShopRefreshUtc: new Date().toISOString(),
       BoxesOpenedSinceShopRefresh: 0,
+      ManualShopRefreshCount: 0,
       DragonScaleCount: 0,
       ReimbursementSlipCount: 0,
       ShopHasDragonScale: false,
@@ -134,6 +136,7 @@ window.TLR_ENGINE = (function () {
       SlotPityPink: 0,
       SlotTargetRedItemId: '',
       SlotTargetPinkItemId: '',
+      SlotWishItemId: '',
       PermanentCabbageForgeBonus: false,
       ClaimedV280WinterGift: false,
       LastClaimedUpdateRewardVersion: '',
@@ -284,6 +287,11 @@ window.TLR_ENGINE = (function () {
           });
         };
         const scores = {
+          GroupMeetingAnthem: [
+            [116.54,0,1.45,0.12,'organ'],[233.08,0,1.4,0.09,'choir'],[466.16,0.04,0.34,0.11,'brass'],[587.33,0.34,0.34,0.11,'brass'],
+            [698.46,0.66,0.5,0.12,'brass'],[155.56,1.20,1.25,0.11,'organ'],[622.25,1.24,0.45,0.11,'brass'],[698.46,1.66,0.45,0.12,'brass'],
+            [783.99,2.08,0.48,0.12,'brass'],[116.54,2.55,1.95,0.13,'organ'],[293.66,2.55,1.9,0.10,'choir'],[932.33,2.58,1.8,0.12,'brass'],[1396.91,2.78,1.5,0.07,'bell']
+          ],
           HeroicMarch: [
             [146.83,0,1.3,0.12,'organ'],[220,0,1.25,0.09,'organ'],[293.66,0,0.34,0.11,'brass'],[293.66,0.32,0.18,0.10,'brass'],
             [369.99,0.48,0.42,0.11,'brass'],[440,0.88,0.5,0.12,'brass'],[110,1.25,1.3,0.11,'organ'],[587.33,1.32,0.42,0.12,'brass'],
@@ -380,6 +388,8 @@ window.TLR_ENGINE = (function () {
       const northeast = sc.HasBogeSet && sc.HasRuiSet;
       const tigers = sc.HasRuiSet && sc.HasHaoSet && sc.HasChenSet;
       const allTarot = (CAT.TAROT_IDS || []).length > 0 && CAT.TAROT_IDS.every((tid) => !!codexSet[tid]);
+      const groupMeeting = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasHaoSet && sc.HasChenSet
+        && sc.HasBogeSet && sc.HasRuiSet && sc.HasPengSet;
 
       const nowStr = formatNow(true);
       const newly = [];
@@ -399,6 +409,7 @@ window.TLR_ENGINE = (function () {
       grant('ach_northeast_1', northeast);
       grant('ach_aerospace_tigers', tigers);
       grant('ach_tarot_club', allTarot);
+      grant('ach_group_meeting', groupMeeting);
 
       const allOthers = (CAT.ACHIEVEMENTS || []).every((a) => a.id === 'ach_raven_king_1' || !!unlocked[a.id]);
       grant('ach_raven_king_1', allOthers);
@@ -513,6 +524,9 @@ window.TLR_ENGINE = (function () {
       for (let i = 0; i < (rw.pink || 0); i++) this._createBox(6, src);
       for (let i = 0; i < (rw.red || 0); i++) this._createBox(5, src);
       for (let i = 0; i < (rw.gold || 0); i++) this._createBox(4, src);
+      if (rw.bonusItemId && CAT.ITEM_BY_ID[rw.bonusItemId]) {
+        this._addNormalItem(rw.bonusItemId);
+      }
       this.save();
       this.emit();
       return `🎁 已自动发放 v${CAT.APP_VERSION} 版本更新奖励：${rw.summary}！`;
@@ -980,8 +994,16 @@ window.TLR_ENGINE = (function () {
       return { destroyed, slips };
     }
 
-    // ==================== 商店 ====================
-    _refreshShop() {
+    // ==================== 商店（阶梯手动刷新最高10次 + 每使用30礼盒自动刷新重置） ====================
+    getNextManualShopRefreshCost() {
+      const n = this.data.ManualShopRefreshCount || 0;
+      if (n <= 0) return 50;
+      if (n === 1) return 100;
+      return n * 100;
+    }
+
+    _refreshShop(resetManual) {
+      if (resetManual !== false) this.data.ManualShopRefreshCount = 0;
       this.data.ShopOffers = [];
       const used = {};
       let guard = 0;
@@ -1026,12 +1048,24 @@ window.TLR_ENGINE = (function () {
     }
 
     manualRefreshShop() {
-      if (this.data.Coins < SHOP_REFRESH_COST) return { ok: false, message: `手动刷新需要 ${SHOP_REFRESH_COST} 仿真币` };
-      this.data.Coins -= SHOP_REFRESH_COST;
-      this._refreshShop();
+      const used = this.data.ManualShopRefreshCount || 0;
+      if (used >= MAX_MANUAL_SHOP_REFRESHES) {
+        const rem = SHOP_REFRESH_EVERY_BOXES - (this.data.BoxesOpenedSinceShopRefresh % SHOP_REFRESH_EVERY_BOXES);
+        return { ok: false, message: `本轮已达手动刷新上限 (${MAX_MANUAL_SHOP_REFRESHES}次)，再使用 ${rem} 个礼盒（开启或占卜）自动刷新并重置！` };
+      }
+      const cost = this.getNextManualShopRefreshCost();
+      if (this.data.Coins < cost) return { ok: false, message: `本次手动刷新需要 ${cost} 仿真币` };
+      this.data.Coins -= cost;
+      this.data.ManualShopRefreshCount = used + 1;
+      this._refreshShop(false);
       this.save();
       this.emit();
-      return { ok: true, message: this.data.ShopHasDragonScale ? '货架已刷新！稀有「开裂的龙鳞」上架啦！' : '已刷新神秘货架！' };
+      return {
+        ok: true,
+        message: this.data.ShopHasDragonScale
+          ? `已刷新神秘货架 (${this.data.ManualShopRefreshCount}/${MAX_MANUAL_SHOP_REFRESHES})！稀有「开裂的龙鳞」上架啦！`
+          : `已刷新神秘货架 (${this.data.ManualShopRefreshCount}/${MAX_MANUAL_SHOP_REFRESHES})！`
+      };
     }
 
     // ==================== 合成台（遗留不可合成 · 3粉随机合2星粉） ====================
@@ -1126,11 +1160,45 @@ window.TLR_ENGINE = (function () {
       return results;
     }
 
+    setSlotWishItem(itemId) {
+      if (!itemId) {
+        this.data.SlotWishItemId = '';
+        this.save(); this.emit();
+        return { ok: true, message: '已清除当前命运占卜许愿目标' };
+      }
+      const def = CAT.ITEM_BY_ID[itemId];
+      if (!def || def.excludeDrops) return { ok: false, message: '请选择有效的可掉落物品' };
+      this.data.SlotWishItemId = def.id;
+      this.save(); this.emit();
+      const m = getMeta(def.rarity);
+      return { ok: true, message: `✨ 命运许愿已设定为「${def.name}」！投入【${m.colorName}·${m.label}礼盒】占卜有 50% 概率直接获得！` };
+    }
+
     _spinSingleBox(box, sc) {
       const boxRarity = box.RarityValue | 0;
       this.data.SlotTotalSpins++;
       this.data.SlotPityRed++;
       this.data.SlotPityPink++;
+
+      // 命运占卜使用礼盒同样计入每使用 30 个礼盒自动刷新商店
+      this.data.BoxesOpenedSinceShopRefresh++;
+      if (this.data.BoxesOpenedSinceShopRefresh >= SHOP_REFRESH_EVERY_BOXES) {
+        this.data.BoxesOpenedSinceShopRefresh = 0;
+        this._refreshShop(true);
+      }
+
+      // 命运许愿：投入与愿望物品相同品质的礼盒，50% 概率直接获得愿望物品！
+      if (this.data.SlotWishItemId) {
+        const wDef = CAT.ITEM_BY_ID[this.data.SlotWishItemId];
+        if (wDef && !wDef.excludeDrops && wDef.rarity === boxRarity && Math.random() < 0.50) {
+          const isNew = this._addNormalItem(wDef.id);
+          return {
+            ok: true, isMiss: false, item: wDef, isNew, triggeredWish: true,
+            redPity: false, pinkPity: false, pengTarget: false,
+            message: `✨ 命运许愿应验！直接占卜获得「${wDef.name}」！`
+          };
+        }
+      }
 
       let rolled = null;
       let redPity = false, pinkPity = false, pengTarget = false;
@@ -1417,6 +1485,7 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'boge_set') sum.HasBogeSet = true;
           else if (set.id === 'rui_set') sum.HasRuiSet = true;
           else if (set.id === 'peng_set') sum.HasPengSet = true;
+          else if (set.id === 'tarot_club_set') sum.HasTarotClubSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;
@@ -1542,7 +1611,7 @@ window.TLR_ENGINE = (function () {
   }
 
   return {
-    PATROL_INTERVAL_MS, STEPS_PER_ROLL, SHOP_REFRESH_COST, SHOP_REFRESH_EVERY_BOXES,
+    PATROL_INTERVAL_MS, STEPS_PER_ROLL, SHOP_REFRESH_COST, MAX_MANUAL_SHOP_REFRESHES, SHOP_REFRESH_EVERY_BOXES,
     DRAGON_SCALE_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE, MAX_FIGURINE_SHOWCASE,
     SLOT_PITY_RED, SLOT_PITY_PINK,
     getMeta, getItemStars, getStarBadge, getRoleSetsForItem, isRoleSetItem, isFigurineItem, getRoleSetLabelForItem,

@@ -488,7 +488,7 @@
     const subBar = `
       <div class="subtabs">
         <button class="subtab${ui.shopSub === 'shop' ? ' active' : ''}" id="subShop">🏪 神秘商店</button>
-        <button class="subtab${ui.shopSub === 'slot' ? ' active' : ''}" id="subSlot">🎰 幸运老虎机</button>
+        <button class="subtab${ui.shopSub === 'slot' ? ' active' : ''}" id="subSlot">🔮 命运占卜</button>
       </div>`;
     if (ui.shopSub === 'shop') renderShopBody(main, subBar);
     else renderSlotBody(main, subBar);
@@ -501,15 +501,18 @@
     const codexSet = {};
     d.Codex.forEach((c) => { codexSet[c.ItemId] = true; });
     const prog = d.BoxesOpenedSinceShopRefresh % ENG.SHOP_REFRESH_EVERY_BOXES;
+    const refUsed = d.ManualShopRefreshCount || 0;
+    const refCap = refUsed >= ENG.MAX_MANUAL_SHOP_REFRESHES;
+    const nextCost = engine.getNextManualShopRefreshCost();
 
     main.innerHTML = `${subBar}
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <div>
             <div style="font-size:13.5px;font-weight:800;">渡鸦神秘货架</div>
-            <div style="font-size:11px;color:var(--ink-sub);">每开 50 盒自动刷新 (${prog}/50)</div>
+            <div style="font-size:11px;color:var(--ink-sub);">每使用 ${ENG.SHOP_REFRESH_EVERY_BOXES} 盒(含占卜)自动刷新 (${prog}/${ENG.SHOP_REFRESH_EVERY_BOXES}) · 手动 ${refUsed}/${ENG.MAX_MANUAL_SHOP_REFRESHES}</div>
           </div>
-          <button class="btn btn-sm btn-gold" id="btnShopRef">刷新 (${ENG.SHOP_REFRESH_COST}币)</button>
+          <button class="btn btn-sm ${refCap ? 'btn-muted' : 'btn-gold'}" id="btnShopRef" ${refCap ? 'disabled' : ''}>${refCap ? '已上限(10/10)' : `刷新 (${nextCost}币)`}</button>
         </div>
         <div class="item-grid">
           ${d.ShopOffers.map((off, idx) => {
@@ -583,11 +586,17 @@
 
     const redTargetDef = d.SlotTargetRedItemId ? CAT.ITEM_BY_ID[d.SlotTargetRedItemId] : null;
     const pinkTargetDef = d.SlotTargetPinkItemId ? CAT.ITEM_BY_ID[d.SlotTargetPinkItemId] : null;
+    const wishDef = d.SlotWishItemId ? CAT.ITEM_BY_ID[d.SlotWishItemId] : null;
 
     main.innerHTML = `${subBar}
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div style="font-size:14px;font-weight:800;">🎰 渡鸦幸运老虎机</div>
+      <div class="card" style="background:linear-gradient(180deg,#1B1430,#110D20);border-color:${sc.HasTarotClubSet ? '#D87AFF' : '#D8A642'};color:#F4EEFF;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="font-size:14.5px;font-weight:900;color:#FFE48A;">🔮 命运占卜 · 灰雾星盘</div>
+          <button class="btn btn-xs" id="btnPickWish" style="background:#38265E;color:#FFE48A;border-color:#E4B64A;">${wishDef ? `✨ 许愿:${esc(wishDef.name)}` : '✨ 许愿指定物品'}</button>
+        </div>
+        <div style="font-size:11px;color:#C8BFE0;margin-top:4px;">
+          投入与愿望同品质礼盒有 <b style="color:#FFE286;">50% 概率直接获得</b>！每次占卜同步计入 30 盒商店自动刷新。${sc.HasTarotClubSet ? ' ★塔罗会5.0×星辉加持' : ''}
+        </div>
           ${sc.HasLaoBing1 ? `<span class="tag-mini" style="background:#E4F5FF;color:#1A629C;">★老冰1.0保底不空</span>` : ''}
         </div>
         <div style="font-size:11.5px;color:var(--ink-sub);margin-top:3px;">金色及以上礼盒保底出紫 · 99抽必出神话 · 199抽必出限定</div>
@@ -694,6 +703,8 @@
       };
     }
 
+    const btnPickWish = document.getElementById('btnPickWish');
+    if (btnPickWish) btnPickWish.onclick = () => showWishPickerModal();
     const pRed = document.getElementById('btnPickRedTarget');
     if (pRed) pRed.onclick = () => openSlotTargetPickerModal(5);
     const pPink = document.getElementById('btnPickPinkTarget');
@@ -725,6 +736,40 @@
         }, 70);
       };
     }
+  }
+
+  function showWishPickerModal() {
+    const pool = CAT.ITEMS.filter((it) => !it.excludeDrops).sort((a, b) => (b.rarity - a.rarity) || (b.price - a.price));
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:15.5px;color:#FFE48A;">✨ 命运占卜 · 许愿指定物品</h3>
+        <button class="btn btn-xs" id="btnWishClose" style="background:#2A2240;color:#FFE48A;border-color:#D8A438;">关闭</button>
+      </div>
+      <div style="font-size:11.5px;color:#C8BFE0;margin-bottom:8px;">投入与愿望物品相同品质的礼盒占卜，有 <b>50% 概率直接获得</b>！随时可更改或取消。</div>
+      ${engine.data.SlotWishItemId ? `<button class="btn btn-xs btn-muted" id="btnWishClear" style="width:100%;margin-bottom:8px;">取消当前许愿</button>` : ''}
+      <div class="item-grid" style="max-height:54vh;overflow-y:auto;">
+        ${pool.map((it) => {
+          const m = ENG.getMeta(it.rarity);
+          const isCur = it.id === engine.data.SlotWishItemId;
+          return `<div class="item-card pick-wish-item" data-id="${it.id}" style="cursor:pointer;background:${m.cardBg};border-color:${isCur ? '#FFE48A' : m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};${isCur ? 'box-shadow:0 0 12px #FFE48A;' : ''}">
+            <div class="top-row"><span class="tag-mini" style="background:${m.badgeBg};color:${m.badgeText};">${m.label}</span><span style="font-size:10px;font-weight:800;">${it.price}币</span></div>
+            ${itemSpriteHtml(it.id, 44, false)}
+            <div class="item-name">${esc(it.name)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    `, 'ach-hall');
+    document.getElementById('btnWishClose').onclick = closeModal;
+    const clr = document.getElementById('btnWishClear');
+    if (clr) clr.onclick = () => { const r = engine.setSlotWishItem(''); showToast(r.message); closeModal(); render(); };
+    document.querySelectorAll('.pick-wish-item').forEach((el) => {
+      el.onclick = () => {
+        const r = engine.setSlotWishItem(el.dataset.id);
+        showToast(r.message);
+        closeModal();
+        render();
+      };
+    });
   }
 
   function openSlotTargetPickerModal(tier) {
@@ -1017,7 +1062,7 @@
   // ==================== Tab 5: 收藏室（展柜 + 手办柜 + 9大套装）+ 博物图鉴 ====================
   function renderShowcaseOrCodex(main) {
     const sc = engine.evaluateShowcase();
-    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet].filter(Boolean).length;
+    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet].filter(Boolean).length;
     const subBar = `
       <div class="subtabs" style="gap:4px;">
         <button class="subtab${ui.showcaseSub === 'cabinet' ? ' active' : ''}" data-scsub="cabinet" style="font-size:11px;padding:7px 2px;">展柜(${sc.NormalItemCount})</button>
