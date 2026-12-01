@@ -485,10 +485,11 @@
 
   // ==================== Tab 3: 商店 + 老虎机 ====================
   function renderShopOrSlot(main) {
+    const hasTarot = engine.evaluateShowcase().HasTarotClubSet;
     const subBar = `
       <div class="subtabs">
         <button class="subtab${ui.shopSub === 'shop' ? ' active' : ''}" id="subShop">🏪 神秘商店</button>
-        <button class="subtab${ui.shopSub === 'slot' ? ' active' : ''}" id="subSlot">🔮 命运占卜</button>
+        <button class="subtab${ui.shopSub === 'slot' ? ' active' : ''}" id="subSlot">${hasTarot ? '🔮 命运占卜' : '🎰 幸运老虎机'}</button>
       </div>`;
     if (ui.shopSub === 'shop') renderShopBody(main, subBar);
     else renderSlotBody(main, subBar);
@@ -586,16 +587,18 @@
 
     const redTargetDef = d.SlotTargetRedItemId ? CAT.ITEM_BY_ID[d.SlotTargetRedItemId] : null;
     const pinkTargetDef = d.SlotTargetPinkItemId ? CAT.ITEM_BY_ID[d.SlotTargetPinkItemId] : null;
-    const wishDef = d.SlotWishItemId ? CAT.ITEM_BY_ID[d.SlotWishItemId] : null;
+    const wishDef = (sc.HasTarotClubSet && d.SlotWishItemId) ? CAT.ITEM_BY_ID[d.SlotWishItemId] : null;
 
     main.innerHTML = `${subBar}
-      <div class="card" style="background:linear-gradient(180deg,#1B1430,#110D20);border-color:${sc.HasTarotClubSet ? '#D87AFF' : '#D8A642'};color:#F4EEFF;">
+      <div class="card"${sc.HasTarotClubSet ? ' style="background:linear-gradient(180deg,#1B1430,#110D20);border-color:#D87AFF;color:#F4EEFF;"' : ''}>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <div style="font-size:14.5px;font-weight:900;color:#FFE48A;">🔮 命运占卜 · 灰雾星盘</div>
-          <button class="btn btn-xs" id="btnPickWish" style="background:#38265E;color:#FFE48A;border-color:#E4B64A;">${wishDef ? `✨ 许愿:${esc(wishDef.name)}` : '✨ 许愿指定物品'}</button>
+          <div style="font-size:14.5px;font-weight:900;${sc.HasTarotClubSet ? 'color:#FFE48A;' : ''}">${sc.HasTarotClubSet ? '🔮 命运占卜 · 塔罗会 5.0×' : '🎰 渡鸦幸运老虎机'}</div>
+          ${sc.HasTarotClubSet ? `<button class="btn btn-xs" id="btnPickWish" style="background:#38265E;color:#FFE48A;border-color:#E4B64A;">${wishDef ? `✨ 许愿:${esc(wishDef.name)}` : '✨ 许愿指定物品'}</button>` : ''}
         </div>
-        <div style="font-size:11px;color:#C8BFE0;margin-top:4px;">
-          投入与愿望同品质礼盒有 <b style="color:#FFE286;">50% 概率直接获得</b>！每次占卜同步计入 30 盒商店自动刷新。${sc.HasTarotClubSet ? ' ★塔罗会5.0×星辉加持' : ''}
+        <div style="font-size:11px;color:${sc.HasTarotClubSet ? '#C8BFE0' : 'var(--ink-sub)'};margin-top:4px;">
+          ${sc.HasTarotClubSet
+            ? '投入与愿望同品质礼盒有 <b style="color:#FFE286;">50% 概率直接获得</b>！每次占卜同步计入 30 盒商店自动刷新。'
+            : '每抽 1 次同步计入 30 盒商店自动刷新；集齐 78 张塔罗牌激活【塔罗会】可蜕变为「🔮 命运占卜」！'}
         </div>
           ${sc.HasLaoBing1 ? `<span class="tag-mini" style="background:#E4F5FF;color:#1A629C;">★老冰1.0保底不空</span>` : ''}
         </div>

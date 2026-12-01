@@ -1161,6 +1161,9 @@ window.TLR_ENGINE = (function () {
     }
 
     setSlotWishItem(itemId) {
+      if (!this.evaluateShowcase().HasTarotClubSet) {
+        return { ok: false, message: '需先在收藏室激活【秘境圣殿 · 塔罗会】套装，才能将老虎机升华为「命运占卜」并许愿！' };
+      }
       if (!itemId) {
         this.data.SlotWishItemId = '';
         this.save(); this.emit();
@@ -1187,8 +1190,8 @@ window.TLR_ENGINE = (function () {
         this._refreshShop(true);
       }
 
-      // 命运许愿：投入与愿望物品相同品质的礼盒，50% 概率直接获得愿望物品！
-      if (this.data.SlotWishItemId) {
+      // 塔罗会套装专属命运许愿：仅激活【塔罗会】后生效，投入同品质礼盒 50% 直接获得愿望物品！
+      if (sc.HasTarotClubSet && this.data.SlotWishItemId) {
         const wDef = CAT.ITEM_BY_ID[this.data.SlotWishItemId];
         if (wDef && !wDef.excludeDrops && wDef.rarity === boxRarity && Math.random() < 0.50) {
           const isNew = this._addNormalItem(wDef.id);
