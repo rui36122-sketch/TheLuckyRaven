@@ -1,5 +1,5 @@
 {
-  "version": "2.12.2",
-  "notes": "1. 本次 v2.12.1 小更新特别奖励：上线即赠 3 个粉色·限定礼盒 + 典藏限定「诡秘之主手办」×1！2. 老虎机全面焕新为暗紫星空「命运占卜」，新增「命运许愿」机制：投入与愿望同品质礼盒有 50% 概率直接获得愿望物品！3. 新增全套 56 张小阿卡那塔罗牌，集齐 78 张塔罗牌激活「塔罗会 (5.0x 仿真战力)」，套装展位扩容至 160 格。4. 商店刷新调整为每使用 30 个礼盒(含占卜)自动刷新并重置次数，手动刷新最高 10 次(50→100→200→300…递增)；新增彩蛋成就「组会人齐了！」。",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v2.12.2/TheLuckyRaven_Update.zip"
+  "version": "2.12.3",
+  "notes": "1. 修复打开「收藏室 → 套装图谱」时因 78 张塔罗会套装槽位单行越界导致的界面报错，升级为自适应多行网格展开 + 丝滑视口裁剪！2. 同步加固圆角绘图防御，确保任意窗口尺寸下永不报错。",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v2.12.3/TheLuckyRaven_Update.zip"
 }
