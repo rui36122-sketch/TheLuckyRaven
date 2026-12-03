@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v2.12.5 数值及 133 件藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v2.12.6 数值及 133 件藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "2.12.5";
+  const APP_VERSION = "2.12.6";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 17;
-  const CURRENT_UPDATE_REWARD = { version: "2.12.5", pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "2.12.6", coins: 5000, blackVouchers: 1, pinkVouchers: 0, pink: 0, red: 0, gold: 0, bonusItemId: "", summary: "5,000 仿真币 + 黑色·遗留自选兑换券 × 1" };
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
     { tier: 1, colorName: "绿色", label: "正常", weight: 27.5, cardBg: "#EDF8EE", border: "#54A26C", badgeBg: "#D4EFDA", badgeText: "#28683E", boxBody: "#76C286", boxLid: "#5CA86E", boxRibbon: "#F6EAB2", glow: "#69BE7D", dark: false },
@@ -344,8 +344,20 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
-      version: "v2.12.5",
+      version: "v2.12.6",
       date: "最新小更新",
+      title: "强化合成升星 · 悔恨的怀表 · 老虎机限时出遗留",
+      reward: "5,000 仿真币 + 🎟 黑色·遗留自选兑换券 × 1",
+      items: [
+        "本次更新赠送 5,000 仿真币 +「🎟 黑色·遗留自选兑换券 × 1」，可在全部黑色·遗留至宝中自选 1 件直接获得！",
+        "合成台支持二星/已强化物品同名合成累加等级（一星计 1、+N 计 N，如 +3+1+1=+5、+3+3+1=+7），失败概率低于锻造！",
+        "推出全新特殊道具「⏳ 悔恨的怀表」(500 币)：可撤回上次失败的合成或锻造（每件物品限用 1 次），与开裂的龙鳞互斥共用商店第 4 格（未刷出显示空空如也）。",
+        "老虎机在下一次版本大更新前限时有小概率刷新出「黑色·遗留」珍品！"
+      ]
+    },
+    {
+      version: "v2.12.5",
+      date: "历史版本",
       title: "24 件神秘新藏品上架 · 下次大更新 1.0 成就绝版预告",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [

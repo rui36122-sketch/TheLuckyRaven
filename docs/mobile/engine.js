@@ -10,6 +10,7 @@ window.TLR_ENGINE = (function () {
   const MAX_MANUAL_SHOP_REFRESHES = 10;
   const SHOP_REFRESH_EVERY_BOXES = 30;
   const DRAGON_SCALE_PRICE = 300;
+  const REGRET_WATCH_PRICE = 500;
   const MAX_DRAGON_SCALES_PER_ITEM = 3;
   const MAX_BOGE_STACKS = 3;
   const BOGE_BONUS_PER_STACK = 7.0;
@@ -103,6 +104,15 @@ window.TLR_ENGINE = (function () {
     return Math.max(1, Math.round(base * m));
   }
 
+  function getEnhancedSynthSuccessChance(targetLv) {
+    if (targetLv <= 4) return 80.0;
+    if (targetLv === 5) return 72.0;
+    if (targetLv === 6) return 64.0;
+    if (targetLv === 7) return 55.0;
+    if (targetLv === 8) return 46.0;
+    return 38.0;
+  }
+
   function getShopBuyPrice(item) {
     if (!item) return 0;
     let p = Math.ceil(item.price * 1.25);
@@ -128,10 +138,14 @@ window.TLR_ENGINE = (function () {
       BoxesOpenedSinceShopRefresh: 0,
       ManualShopRefreshCount: 0,
       DragonScaleCount: 0,
+      RegretWatchCount: 0,
+      ShopSpecialItemType: 0,
       ReimbursementSlipCount: 0,
       PinkVoucherCount: 0,
+      BlackVoucherCount: 0,
       ShopHasDragonScale: false,
       ShopDragonScalePurchased: false,
+      LastFailure: null,
       SlotTotalSpins: 0,
       SlotPityRed: 0,
       SlotPityPink: 0,
@@ -171,8 +185,12 @@ window.TLR_ENGINE = (function () {
     d.TotalCoinsEarned = Math.max(0, Number(d.TotalCoinsEarned) || 0);
     d.BoxesOpenedSinceShopRefresh = Math.max(0, Number(d.BoxesOpenedSinceShopRefresh) || 0);
     d.DragonScaleCount = Math.max(0, Number(d.DragonScaleCount) || 0);
+    d.RegretWatchCount = Math.max(0, Number(d.RegretWatchCount) || 0);
+    d.ShopSpecialItemType = (d.ShopSpecialItemType === 1 || d.ShopSpecialItemType === 2) ? d.ShopSpecialItemType : (d.ShopHasDragonScale ? 1 : 0);
     d.ReimbursementSlipCount = Math.max(0, Number(d.ReimbursementSlipCount) || 0);
     d.PinkVoucherCount = Math.max(0, Number(d.PinkVoucherCount) || 0);
+    d.BlackVoucherCount = Math.max(0, Number(d.BlackVoucherCount) || 0);
+    if (!d.LastFailure || !Array.isArray(d.LastFailure.RestoredItems)) d.LastFailure = null;
     d.SlotTotalSpins = Math.max(0, Number(d.SlotTotalSpins) || 0);
     d.SlotPityRed = Math.max(0, Number(d.SlotPityRed) || 0);
     d.SlotPityPink = Math.max(0, Number(d.SlotPityPink) || 0);
@@ -523,6 +541,11 @@ window.TLR_ENGINE = (function () {
       const rw = CAT.CURRENT_UPDATE_REWARD;
       this.data.LastClaimedUpdateRewardVersion = CAT.APP_VERSION;
       const src = `v${CAT.APP_VERSION} 版本更新奖励`;
+      if (rw.coins > 0) {
+        this.data.Coins += rw.coins;
+        this.data.TotalCoinsEarned += rw.coins;
+      }
+      if (rw.blackVouchers > 0) this.data.BlackVoucherCount = (this.data.BlackVoucherCount || 0) + rw.blackVouchers;
       if (rw.pinkVouchers > 0) this.data.PinkVoucherCount = (this.data.PinkVoucherCount || 0) + rw.pinkVouchers;
       for (let i = 0; i < (rw.pink || 0); i++) this._createBox(6, src);
       for (let i = 0; i < (rw.red || 0); i++) this._createBox(5, src);
@@ -533,6 +556,17 @@ window.TLR_ENGINE = (function () {
       this.save();
       this.emit();
       return `🎁 已自动发放 v${CAT.APP_VERSION} 版本更新奖励：${rw.summary}！`;
+    }
+
+    redeemBlackVoucher(itemId) {
+      if ((this.data.BlackVoucherCount || 0) <= 0) return { ok: false, message: '当前没有可用的黑色·遗留自选兑换券' };
+      const def = CAT.ITEM_BY_ID[itemId];
+      if (!def || def.rarity !== 7) return { ok: false, message: '请选择有效的黑色·遗留物品' };
+      this.data.BlackVoucherCount--;
+      const isNew = this._addNormalItem(def.id);
+      this.save();
+      this.emit();
+      return { ok: true, item: def, isNew, message: `🎟 兑换成功！获得黑色·遗留「${def.name}」${isNew ? ' ★新图鉴' : ''}！` };
     }
 
     redeemPinkVoucher(itemId) {
@@ -873,6 +907,7 @@ window.TLR_ENGINE = (function () {
           ChenFreeShieldUsed: !!f.ChenFreeShieldUsed,
           DragonScaleShieldsUsed: f.DragonScaleShieldsUsed || 0,
           BogeSuccessStacks: f.BogeSuccessStacks || 0,
+          RegretWatchUsed: !!f.RegretWatchUsed,
           IsShowcaseEntry: false
         });
       });
@@ -882,6 +917,7 @@ window.TLR_ENGINE = (function () {
             Uid: null, ItemId: s.ItemId, Count: s.Count,
             EnhanceLevel: 0, ChenFreeShieldUsed: false,
             DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0,
+            RegretWatchUsed: false,
             IsShowcaseEntry: false
           });
         }
@@ -899,6 +935,7 @@ window.TLR_ENGINE = (function () {
           ChenFreeShieldUsed: !!e.ChenFreeShieldUsed,
           DragonScaleShieldsUsed: e.DragonScaleShieldsUsed || 0,
           BogeSuccessStacks: e.BogeSuccessStacks || 0,
+          RegretWatchUsed: !!e.RegretWatchUsed,
           IsShowcaseEntry: true
         });
       });
@@ -1029,9 +1066,16 @@ window.TLR_ENGINE = (function () {
         used[it.id] = true;
         this.data.ShopOffers.push({ ItemId: it.id, Purchased: false });
       }
-      this.data.ShopHasDragonScale = Math.random() < 0.35;
+      const spRoll = Math.random();
+      this.data.ShopSpecialItemType = spRoll < 0.35 ? 1 : (spRoll < 0.65 ? 2 : 0);
+      this.data.ShopHasDragonScale = (this.data.ShopSpecialItemType === 1);
       this.data.ShopDragonScalePurchased = false;
       this.data.LastShopRefreshUtc = new Date().toISOString();
+    }
+
+    getEffectiveShopSpecialType() {
+      if (this.data.ShopSpecialItemType === 1 || this.data.ShopSpecialItemType === 2) return this.data.ShopSpecialItemType;
+      return this.data.ShopHasDragonScale ? 1 : 0;
     }
 
     buyShopOffer(idx) {
@@ -1050,15 +1094,51 @@ window.TLR_ENGINE = (function () {
     }
 
     buyDragonScale() {
-      if (!this.data.ShopHasDragonScale) return { ok: false, message: '本轮未刷出开裂的龙鳞' };
-      if (this.data.ShopDragonScalePurchased) return { ok: false, message: '本轮已售罄' };
-      if (this.data.Coins < DRAGON_SCALE_PRICE) return { ok: false, message: `仿真币不足，需要 ${DRAGON_SCALE_PRICE} 币` };
-      this.data.Coins -= DRAGON_SCALE_PRICE;
-      this.data.DragonScaleCount++;
+      return this.buySpecialShopItem();
+    }
+
+    buySpecialShopItem() {
+      const spType = this.getEffectiveShopSpecialType();
+      if (spType === 0) return { ok: false, message: '本轮商店第 4 格空空如也' };
+      if (this.data.ShopDragonScalePurchased) return { ok: false, message: '本轮特殊道具已售罄' };
+      const cost = spType === 2 ? REGRET_WATCH_PRICE : DRAGON_SCALE_PRICE;
+      const name = spType === 2 ? '悔恨的怀表' : '开裂的龙鳞';
+      if (this.data.Coins < cost) return { ok: false, message: `仿真币不足，购买「${name}」需要 ${cost} 币` };
+      this.data.Coins -= cost;
+      if (spType === 2) this.data.RegretWatchCount = (this.data.RegretWatchCount || 0) + 1;
+      else this.data.DragonScaleCount++;
       this.data.ShopDragonScalePurchased = true;
       this.save();
       this.emit();
-      return { ok: true, message: `购入「开裂的龙鳞」×1（当前 ${this.data.DragonScaleCount} 片）` };
+      return {
+        ok: true,
+        message: spType === 2
+          ? `购入「悔恨的怀表」×1（当前 ${this.data.RegretWatchCount} 个，可撤回上次失败的锻造或合成）`
+          : `购入「开裂的龙鳞」×1（当前 ${this.data.DragonScaleCount} 片）`
+      };
+    }
+
+    useRegretWatch() {
+      if ((this.data.RegretWatchCount || 0) <= 0) return { ok: false, message: '没有「悔恨的怀表」（商店第 4 格 500 币几率刷出）' };
+      const snap = this.data.LastFailure;
+      if (!snap || !Array.isArray(snap.RestoredItems) || snap.RestoredItems.length === 0) {
+        return { ok: false, message: '当前没有可撤回的失败锻造或合成记录' };
+      }
+      if (snap.RestoredItems.some((x) => !!x.RegretWatchUsed)) {
+        this.data.LastFailure = null;
+        this.save();
+        return { ok: false, message: '该物品已使用过「悔恨的怀表」，每件物品终身仅限撤回 1 次！' };
+      }
+      this.data.RegretWatchCount--;
+      this.data.LastFailure = null;
+      snap.RestoredItems.forEach((it) => {
+        const clone = Object.assign({}, it, { Uid: it.Uid || uid(), RegretWatchUsed: true });
+        if (snap.FromShowcase && snap.Kind === 'Forge') this.data.ShowcaseItems.push(clone);
+        else this.data.ForgedItems.push(clone);
+      });
+      this.save();
+      this.emit();
+      return { ok: true, message: `⏳ 时光逆转！已消耗 1 个「悔恨的怀表」撤回【${snap.Summary}】！` };
     }
 
     manualRefreshShop() {
@@ -1074,58 +1154,119 @@ window.TLR_ENGINE = (function () {
       this._refreshShop(false);
       this.save();
       this.emit();
+      const spNow = this.getEffectiveShopSpecialType();
       return {
         ok: true,
-        message: this.data.ShopHasDragonScale
+        message: spNow === 1
           ? `已刷新神秘货架 (${this.data.ManualShopRefreshCount}/${MAX_MANUAL_SHOP_REFRESHES})！稀有「开裂的龙鳞」上架啦！`
-          : `已刷新神秘货架 (${this.data.ManualShopRefreshCount}/${MAX_MANUAL_SHOP_REFRESHES})！`
+          : spNow === 2
+            ? `已刷新神秘货架 (${this.data.ManualShopRefreshCount}/${MAX_MANUAL_SHOP_REFRESHES})！稀有「悔恨的怀表」上架啦！`
+            : `已刷新神秘货架 (${this.data.ManualShopRefreshCount}/${MAX_MANUAL_SHOP_REFRESHES})！`
       };
     }
 
-    // ==================== 合成台（遗留不可合成 · 3粉随机合2星粉） ====================
-    synthesize(itemIds) {
-      if (!itemIds || itemIds.length !== 3) return { ok: false, message: '请放入恰好 3 件同品质物品' };
-      const first = CAT.ITEM_BY_ID[itemIds[0]];
-      if (!first) return { ok: false, message: '包含无效材料' };
+    // ==================== 合成台（支持二星/已强化同类累加升星 + 悔恨怀表撤回） ====================
+    synthesizeSlots(slots) {
+      if (!slots || slots.length !== 3) return { ok: false, executed: false, message: '请放入恰好 3 件同品质物品' };
+      const first = CAT.ITEM_BY_ID[slots[0].ItemId];
+      if (!first) return { ok: false, executed: false, message: '包含无效材料' };
       const tier = first.rarity;
-      const allSame = itemIds[0] === itemIds[1] && itemIds[1] === itemIds[2];
+      let hasAnyEnhanced = false, allSame = true, targetLv = 0, anyRegretUsed = false;
+      const usedUids = {}, needNormal = {}, matchedForged = [];
+
+      for (let i = 0; i < 3; i++) {
+        const sl = slots[i];
+        const d = CAT.ITEM_BY_ID[sl.ItemId];
+        if (!d || d.rarity !== tier) return { ok: false, executed: false, message: '3 件材料必须同品质！' };
+        if (d.id !== first.id) allSame = false;
+        if (sl.Uid) {
+          if (usedUids[sl.Uid]) return { ok: false, executed: false, message: '同一强化件不能重复放入！' };
+          const fi = this.data.ForgedItems.find((x) => x.Uid === sl.Uid && x.ItemId === d.id);
+          if (!fi) return { ok: false, executed: false, message: '未找到选中的强化物品！' };
+          usedUids[sl.Uid] = true;
+          matchedForged.push(fi);
+          if ((fi.EnhanceLevel || 0) > 0) hasAnyEnhanced = true;
+          if (fi.RegretWatchUsed) anyRegretUsed = true;
+          targetLv += Math.max(1, fi.EnhanceLevel || 0);
+        } else {
+          needNormal[d.id] = (needNormal[d.id] || 0) + 1;
+          targetLv += 1;
+        }
+      }
+      if (hasAnyEnhanced && !allSame) return { ok: false, executed: false, message: '二星/已强化物品合成时，3 件必须为相同物品！' };
+      for (const k in needNormal) {
+        if (this._getNormalCount(k) < needNormal[k]) return { ok: false, executed: false, message: '仓库中普通材料不足！' };
+      }
+
+      if (hasAnyEnhanced) {
+        const backup = matchedForged.map((fi) => Object.assign({}, fi));
+        for (const k in needNormal) {
+          for (let n = 0; n < needNormal[k]; n++) {
+            backup.push({ Uid: uid(), ItemId: k, EnhanceLevel: 0, ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0, RegretWatchUsed: false });
+          }
+        }
+        matchedForged.forEach((fi) => {
+          const i = this.data.ForgedItems.indexOf(fi);
+          if (i >= 0) this.data.ForgedItems.splice(i, 1);
+        });
+        for (const k in needNormal) this._consumeNormal(k, needNormal[k]);
+
+        const rate = getEnhancedSynthSuccessChance(targetLv);
+        if (Math.random() * 100.0 < rate) {
+          this.data.LastFailure = null;
+          this.data.ForgedItems.push({
+            Uid: uid(), ItemId: first.id, EnhanceLevel: targetLv,
+            ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0, RegretWatchUsed: anyRegretUsed
+          });
+          const isNew = this._recordCodexOnly(first.id);
+          this.save(); this.emit();
+          return {
+            ok: true, executed: true, isTwoStar: true, item: first, enhanceLevel: targetLv, isNew,
+            message: `★ 强化合成成功！「${first.name}」升华至 ${getStarBadge(targetLv)} +${targetLv}！`
+          };
+        } else {
+          if (!anyRegretUsed) {
+            this.data.LastFailure = { Kind: 'Synth', FromShowcase: false, Summary: `合成失败：「${first.name}」目标 +${targetLv}`, RestoredItems: backup };
+          } else {
+            this.data.LastFailure = null;
+          }
+          this.save(); this.emit();
+          return {
+            ok: false, executed: true, failedDestroyed: true,
+            message: !anyRegretUsed
+              ? `强化合成失败（成功率 ${rate}%）！3 件「${first.name}」已损毁，可用「悔恨的怀表」撤回！`
+              : `强化合成失败（成功率 ${rate}%）！参与材料已使用过悔恨的怀表，无法再次撤回。`
+          };
+        }
+      }
+
       const isTwoStarSame = tier >= 4 && allSame;
       const isPinkRandomTwoStar = tier === 6 && !allSame;
-      if (tier === 7 && !isTwoStarSame) return { ok: false, message: '黑色遗留仅支持 3 件相同直合 2 星！' };
-
-      const need = {};
-      for (let i = 0; i < 3; i++) {
-        const d = CAT.ITEM_BY_ID[itemIds[i]];
-        if (!d || d.rarity !== tier) return { ok: false, message: '3 件材料必须同品质！' };
-        need[d.id] = (need[d.id] || 0) + 1;
-      }
-      for (const k in need) {
-        if (this._getNormalCount(k) < need[k]) return { ok: false, message: '仓库中未强化材料不足！' };
-      }
-      for (const k in need) this._consumeNormal(k, need[k]);
+      if (tier === 7 && !isTwoStarSame) return { ok: false, executed: false, message: '黑色遗留仅支持 3 件相同直合 2 星！' };
+      matchedForged.forEach((fi) => { const i = this.data.ForgedItems.indexOf(fi); if (i >= 0) this.data.ForgedItems.splice(i, 1); });
+      for (const k in needNormal) this._consumeNormal(k, needNormal[k]);
+      this.data.LastFailure = null;
 
       if (isTwoStarSame || isPinkRandomTwoStar) {
         const targetItem = isPinkRandomTwoStar ? this._pickRandomItemOfRarity(6) : first;
         this.data.ForgedItems.push({
           Uid: uid(), ItemId: targetItem.id, EnhanceLevel: 3,
-          ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0
+          ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0, RegretWatchUsed: anyRegretUsed
         });
         const isNew = this._recordCodexOnly(targetItem.id);
-        this.save();
-        this.emit();
+        this.save(); this.emit();
         return {
-          ok: true, isTwoStar: true, item: targetItem, enhanceLevel: 3, isNew,
+          ok: true, executed: true, isTwoStar: true, item: targetItem, enhanceLevel: 3, isNew,
           message: isPinkRandomTwoStar
             ? `★★ 粉色融合成功！随机获得 2 星限定「${targetItem.name} ★★ (+3)」`
             : `★★ 升星合成成功！「${targetItem.name} ★★ (+3)」`
         };
       }
-      const nextTier = Math.min(6, tier + 1); // 遗留(7)永不可被合成出来
+      const nextTier = Math.min(6, tier + 1);
       const resItem = this._pickRandomItemOfRarity(nextTier);
       const isNew = this._addNormalItem(resItem.id);
-      this.save();
-      this.emit();
-      return { ok: true, isTwoStar: false, item: resItem, enhanceLevel: 0, isNew, message: `合成成功！获得 [${getMeta(resItem.rarity).label}] ${resItem.name}` };
+      this.save(); this.emit();
+      return { ok: true, executed: true, isTwoStar: false, item: resItem, enhanceLevel: 0, isNew, message: `合成成功！获得 [${getMeta(resItem.rarity).label}] ${resItem.name}` };
     }
 
     // ==================== 老虎机（按品质一键抽 + 朋套红/粉保底定轨） ====================
@@ -1259,15 +1400,16 @@ window.TLR_ENGINE = (function () {
     }
 
     _rollSlotRarity(boxRarity, polarEgg) {
+      // 下次版本大更新前限时：有小概率直接刷新出「黑色·遗留」(索引8 -> rarity=7)
       const tbl = [
-        [58.0, 29.0, 10.0, 2.5, 0.42, 0.069, 0.01, 0.001],
-        [46.0, 20.0, 24.0, 8.2, 1.5, 0.256, 0.04, 0.004],
-        [32.0, 0.0, 23.0, 35.0, 8.5, 1.3, 0.18, 0.02],
-        [18.0, 0.0, 0.0, 26.0, 46.0, 8.92, 1.0, 0.08],
-        [0.0, 0.0, 0.0, 0.0, 72.0, 24.5, 3.25, 0.25],
-        [0.0, 0.0, 0.0, 0.0, 50.0, 38.2, 11.0, 0.8],
-        [0.0, 0.0, 0.0, 0.0, 28.0, 47.5, 22.0, 2.5],
-        [0.0, 0.0, 0.0, 0.0, 28.0, 47.5, 22.0, 2.5]
+        [57.97, 29.0, 10.0, 2.5, 0.42, 0.069, 0.01, 0.001, 0.03],
+        [45.94, 20.0, 24.0, 8.2, 1.5, 0.256, 0.04, 0.004, 0.06],
+        [31.88, 0.0, 23.0, 35.0, 8.5, 1.3, 0.18, 0.02, 0.12],
+        [17.75, 0.0, 0.0, 26.0, 46.0, 8.92, 1.0, 0.08, 0.25],
+        [0.0, 0.0, 0.0, 0.0, 71.5, 24.5, 3.25, 0.25, 0.50],
+        [0.0, 0.0, 0.0, 0.0, 49.0, 38.2, 11.0, 0.8, 1.00],
+        [0.0, 0.0, 0.0, 0.0, 26.0, 47.5, 22.0, 2.5, 2.00],
+        [0.0, 0.0, 0.0, 0.0, 24.5, 47.5, 22.0, 2.5, 3.50]
       ];
       const w = (tbl[boxRarity] || tbl[0]).slice();
       if (polarEgg) {
@@ -1388,11 +1530,31 @@ window.TLR_ENGINE = (function () {
           res.shielded = true; res.resultUid = entry.Uid;
           res.message = `强化失败，消耗 1 片「开裂的龙鳞」保住了「${def.name}」（已用 ${entry.DragonScaleShieldsUsed}/3）`;
         } else {
+          const alreadyWatch = !!(entry && entry.RegretWatchUsed);
+          const lostSnap = {
+            Uid: (entry && entry.Uid) ? entry.Uid : uid(),
+            ItemId: def.id,
+            EnhanceLevel: entry ? (entry.EnhanceLevel || 0) : 0,
+            ChenFreeShieldUsed: !!(entry && entry.ChenFreeShieldUsed),
+            DragonScaleShieldsUsed: entry ? (entry.DragonScaleShieldsUsed || 0) : 0,
+            BogeSuccessStacks: entry ? (entry.BogeSuccessStacks || 0) : 0,
+            RegretWatchUsed: alreadyWatch
+          };
           if (isShowcase) this.data.ShowcaseItems.splice(idx, 1);
           else if (entry) this.data.ForgedItems.splice(idx, 1);
           else this._consumeNormal(itemId, 1);
           res.destroyed = true;
-          res.message = `强化失败！「${def.name}」已碎裂丢失…`;
+          if (!alreadyWatch) {
+            this.data.LastFailure = {
+              Kind: 'Forge', FromShowcase: !!isShowcase,
+              Summary: `${isShowcase ? '收藏室' : '仓库'}强化失败：「${def.name} +${lostSnap.EnhanceLevel}」`,
+              RestoredItems: [lostSnap]
+            };
+            res.message = `强化失败！「${def.name}」已碎裂丢失…（可用「悔恨的怀表」撤回）`;
+          } else {
+            this.data.LastFailure = null;
+            res.message = `强化失败！「${def.name}」已碎裂丢失（该物品已使用过悔恨的怀表）`;
+          }
         }
       }
 
@@ -1432,11 +1594,11 @@ window.TLR_ENGINE = (function () {
         entry = {
           Uid: f.Uid, ItemId: f.ItemId, EnhanceLevel: f.EnhanceLevel || 0,
           ChenFreeShieldUsed: !!f.ChenFreeShieldUsed, DragonScaleShieldsUsed: f.DragonScaleShieldsUsed || 0,
-          BogeSuccessStacks: f.BogeSuccessStacks || 0
+          BogeSuccessStacks: f.BogeSuccessStacks || 0, RegretWatchUsed: !!f.RegretWatchUsed
         };
       } else {
         this._consumeNormal(itemId, 1);
-        entry = { Uid: uid(), ItemId: itemId, EnhanceLevel: 0, ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0 };
+        entry = { Uid: uid(), ItemId: itemId, EnhanceLevel: 0, ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0, RegretWatchUsed: false };
       }
       this.data.ShowcaseItems.push(entry);
       const after = this.evaluateShowcase();
@@ -1450,11 +1612,11 @@ window.TLR_ENGINE = (function () {
       const idx = this.data.ShowcaseItems.findIndex((e) => e.Uid === entryUid);
       if (idx < 0) return { ok: false, message: '收藏室中未找到该藏品' };
       const e = this.data.ShowcaseItems.splice(idx, 1)[0];
-      if ((e.EnhanceLevel || 0) > 0 || e.ChenFreeShieldUsed || (e.DragonScaleShieldsUsed || 0) > 0 || (e.BogeSuccessStacks || 0) > 0) {
+      if ((e.EnhanceLevel || 0) > 0 || e.ChenFreeShieldUsed || (e.DragonScaleShieldsUsed || 0) > 0 || (e.BogeSuccessStacks || 0) > 0 || e.RegretWatchUsed) {
         this.data.ForgedItems.push({
           Uid: e.Uid, ItemId: e.ItemId, EnhanceLevel: e.EnhanceLevel || 0,
           ChenFreeShieldUsed: !!e.ChenFreeShieldUsed, DragonScaleShieldsUsed: e.DragonScaleShieldsUsed || 0,
-          BogeSuccessStacks: e.BogeSuccessStacks || 0
+          BogeSuccessStacks: e.BogeSuccessStacks || 0, RegretWatchUsed: !!e.RegretWatchUsed
         });
       } else {
         this._addNormalItem(e.ItemId);
@@ -1495,11 +1657,11 @@ window.TLR_ENGINE = (function () {
           entry = {
             Uid: fi.Uid, ItemId: fi.ItemId, EnhanceLevel: fi.EnhanceLevel || 0,
             ChenFreeShieldUsed: !!fi.ChenFreeShieldUsed, DragonScaleShieldsUsed: fi.DragonScaleShieldsUsed || 0,
-            BogeSuccessStacks: fi.BogeSuccessStacks || 0
+            BogeSuccessStacks: fi.BogeSuccessStacks || 0, RegretWatchUsed: !!fi.RegretWatchUsed
           };
         } else if (this._getNormalCount(itemId) > 0) {
           this._consumeNormal(itemId, 1);
-          entry = { Uid: uid(), ItemId: itemId, EnhanceLevel: 0, ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0 };
+          entry = { Uid: uid(), ItemId: itemId, EnhanceLevel: 0, ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0, RegretWatchUsed: false };
         }
         if (entry) {
           this.data.ShowcaseItems.push(entry);
@@ -1688,10 +1850,10 @@ window.TLR_ENGINE = (function () {
 
   return {
     PATROL_INTERVAL_MS, STEPS_PER_ROLL, SHOP_REFRESH_COST, MAX_MANUAL_SHOP_REFRESHES, SHOP_REFRESH_EVERY_BOXES,
-    DRAGON_SCALE_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE, MAX_FIGURINE_SHOWCASE,
+    DRAGON_SCALE_PRICE, REGRET_WATCH_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE, MAX_FIGURINE_SHOWCASE,
     SLOT_PITY_RED, SLOT_PITY_PINK,
     getMeta, getItemStars, getStarBadge, getRoleSetsForItem, isRoleSetItem, isFigurineItem, getRoleSetLabelForItem,
-    getEnhancedValue, getSellBaseValue, getDisassembleSlips, getForgeSlipCost, getShopBuyPrice,
+    getEnhancedValue, getSellBaseValue, getDisassembleSlips, getForgeSlipCost, getEnhancedSynthSuccessChance, getShopBuyPrice,
     CozyAudio, MobileGameEngine, UnifiedStepPedometer
   };
 })();

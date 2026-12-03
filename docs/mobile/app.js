@@ -59,7 +59,7 @@
   }
 
   function uiSpriteHtml(idx, size) {
-    return `<span class="ui-sprite" style="width:${size}px;height:${size}px;background-size:${6 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
+    return `<span class="ui-sprite" style="width:${size}px;height:${size}px;background-size:${7 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
   }
 
   function getRavenSpriteIdx(sc) {
@@ -151,15 +151,93 @@
   }
 
   function renderPinkVoucherBanner() {
+    let html = '';
+    const bCnt = engine.data.BlackVoucherCount || 0;
+    if (bCnt > 0) {
+      html += `<div class="card btn-open-black-voucher" style="cursor:pointer;background:linear-gradient(135deg,#201C2C,#110E19);border:2px solid #F2C44E;color:#FFF4D6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;">
+        <div>
+          <div style="font-size:13.5px;font-weight:900;color:#FFE288;">🎟 黑色·遗留自选兑换券 × ${bCnt}</div>
+          <div style="font-size:11px;color:#CFC4E2;margin-top:2px;">可在全部黑色·遗留至宝中任选 1 件直接获得！</div>
+        </div>
+        <span class="btn btn-xs" style="background:#E4B03C;color:#1A140A;border-color:#FFF0B8;flex-shrink:0;">立即自选 ›</span>
+      </div>`;
+    }
     const cnt = engine.data.PinkVoucherCount || 0;
-    if (cnt <= 0) return '';
-    return `<div class="card btn-open-pink-voucher" style="cursor:pointer;background:linear-gradient(135deg,#3A1A36,#201228);border:2px solid #F080B6;color:#FFF0F8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;">
-      <div>
-        <div style="font-size:13.5px;font-weight:900;color:#FFD6EC;">🎟 限定物品自选兑换券 × ${cnt}</div>
-        <div style="font-size:11px;color:#E6BED6;margin-top:2px;">可在全部粉色·限定物品中任选 1 件直接获得！</div>
+    if (cnt > 0) {
+      html += `<div class="card btn-open-pink-voucher" style="cursor:pointer;background:linear-gradient(135deg,#3A1A36,#201228);border:2px solid #F080B6;color:#FFF0F8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;">
+        <div>
+          <div style="font-size:13.5px;font-weight:900;color:#FFD6EC;">🎟 限定物品自选兑换券 × ${cnt}</div>
+          <div style="font-size:11px;color:#E6BED6;margin-top:2px;">可在全部粉色·限定物品中任选 1 件直接获得！</div>
+        </div>
+        <span class="btn btn-xs" style="background:#E45698;color:#fff;border-color:#FFD28A;flex-shrink:0;">立即自选 ›</span>
+      </div>`;
+    }
+    return html;
+  }
+
+  function showBlackVoucherModal() {
+    const cnt = engine.data.BlackVoucherCount || 0;
+    if (cnt <= 0) { showToast('当前没有可用的黑色·遗留自选兑换券'); return; }
+    const codexSet = {};
+    engine.data.Codex.forEach((c) => { codexSet[c.ItemId] = true; });
+    const blacks = (CAT.ITEMS_BY_RARITY[7] || []).slice().sort((a, b) => {
+      const an = !codexSet[a.id], bn = !codexSet[b.id];
+      if (an !== bn) return an ? -1 : 1;
+      return b.price - a.price;
+    });
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:15.5px;color:#FFE288;">🎟 黑色·遗留自选兑换中心 (剩 ${cnt} 张)</h3>
+        <button class="btn btn-xs" id="btnCloseBv" style="background:#2A2240;color:#FFE48A;border-color:#D8A438;">关闭</button>
       </div>
-      <span class="btn btn-xs" style="background:#E45698;color:#fff;border-color:#FFD28A;flex-shrink:0;">立即自选 ›</span>
-    </div>`;
+      <div style="font-size:11.5px;color:#D8C4E4;margin-bottom:8px;">在全部黑色·遗留至宝中任选 1 件直接获得（★未收录 已自动置顶）：</div>
+      <div class="item-grid" style="max-height:56vh;overflow-y:auto;">
+        ${blacks.map((it) => {
+          const m = ENG.getMeta(it.rarity);
+          const isNew = !codexSet[it.id];
+          return `<div class="item-card bv-pick-item" data-id="${it.id}" style="cursor:pointer;background:${m.cardBg};border-color:${isNew ? '#FFE288' : m.border};color:${m.badgeText};">
+            <div class="top-row">
+              <span class="tag-mini" style="background:${isNew ? '#E4B03C' : m.badgeBg};color:${isNew ? '#1A140A' : m.badgeText};">${isNew ? '★未收录' : '已收录'}</span>
+              <span style="font-size:10px;font-weight:800;">${it.price}币</span>
+            </div>
+            ${itemSpriteHtml(it.id, 46, false)}
+            <div class="item-name">${esc(it.name)}</div>
+            <div class="item-sub" style="font-size:10px;">${esc(ENG.getRoleSetLabelForItem(it.id) || it.subtitle)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    `, 'ach-hall');
+    document.getElementById('btnCloseBv').onclick = closeModal;
+    document.querySelectorAll('.bv-pick-item').forEach((el) => {
+      el.onclick = () => {
+        const it = CAT.ITEM_BY_ID[el.dataset.id];
+        if (!it) return;
+        confirmDialog('确认自选兑换黑色遗留',
+          `确定消耗 1 张「黑色·遗留自选兑换券」，直接获得黑色·遗留 <b>【${esc(it.name)}】</b>（价值 ${it.price.toLocaleString()} 仿真币）吗？`,
+          '确认兑换', 'btn-gold', () => {
+            const r = engine.redeemBlackVoucher(it.id);
+            if (!r.ok) { showToast(r.message); return; }
+            if (engine.data.Settings.EnableSound) audio.playOpen(7, false, false);
+            showToast(r.message);
+            showItemRevealModal(r.item, 0, false, r.isNew, true, null);
+            render();
+          });
+      };
+    });
+  }
+
+  function confirmRegretWatchUndo() {
+    const snap = engine.data.LastFailure;
+    if (!snap || !snap.RestoredItems || !snap.RestoredItems.length) { showToast('当前没有可撤回的失败记录'); return; }
+    if ((engine.data.RegretWatchCount || 0) <= 0) { showToast('没有「悔恨的怀表」（商店第 4 格 500 币几率刷出）'); return; }
+    confirmDialog('⏳ 悔恨的怀表 · 时光逆转确认',
+      `确定消耗 1 个「悔恨的怀表」撤回：<br/><b>${esc(snap.Summary)}</b><br/><br/><span style="color:#9C2C24;">⚠ 每件物品终身仅限撤回 1 次（锻造与合成共享限额）！</span>`,
+      '确认撤回', 'btn-gold', () => {
+        const r = engine.useRegretWatch();
+        if (r.ok && engine.data.Settings.EnableSound) audio.playForge(false, true);
+        showToast(r.message);
+        render();
+      });
   }
 
   function showPinkVoucherModal() {
@@ -222,6 +300,7 @@
     else if (ui.tab === 'forge') renderForgeOrSynth(main);
     else if (ui.tab === 'showcase') renderShowcaseOrCodex(main);
     main.querySelectorAll('.btn-open-pink-voucher').forEach((el) => { el.onclick = showPinkVoucherModal; });
+    main.querySelectorAll('.btn-open-black-voucher').forEach((el) => { el.onclick = showBlackVoucherModal; });
   }
 
   // ==================== Tab 1: 礼盒 + 离线巡逻 + 渡鸦互动 + 走路掉盒 ====================
@@ -602,18 +681,34 @@
               </button>
             </div>`;
           }).join('')}
-          <div class="item-card" style="background:${d.ShopHasDragonScale && !d.ShopDragonScalePurchased ? '#E8F8F2' : 'var(--sub)'};border-color:${d.ShopHasDragonScale && !d.ShopDragonScalePurchased ? '#38947C' : 'var(--border)'};">
-            <div class="top-row">
-              <span class="tag-mini" style="background:#CCEFE2;color:#1E6654;">锻造保护</span>
-              <span style="font-size:10.5px;font-weight:800;color:var(--ink-sub);">持有 ${d.DragonScaleCount}</span>
-            </div>
-            ${uiSpriteHtml(4, 52)}
-            <div class="item-name">开裂的龙鳞</div>
-            <div class="item-sub">锻造失败防碎保底</div>
-            <button class="btn btn-xs ${d.ShopHasDragonScale && !d.ShopDragonScalePurchased && d.Coins >= ENG.DRAGON_SCALE_PRICE ? 'btn-leaf' : 'btn-muted'}" style="width:100%;margin-top:8px;" id="btnBuyScale" ${!d.ShopHasDragonScale || d.ShopDragonScalePurchased ? 'disabled' : ''}>
-              ${!d.ShopHasDragonScale ? '本轮未刷出' : (d.ShopDragonScalePurchased ? '已购入' : `购买 · ${ENG.DRAGON_SCALE_PRICE} 币`)}
-            </button>
-          </div>
+          ${(() => {
+            const spType = engine.getEffectiveShopSpecialType();
+            const bought = !!d.ShopDragonScalePurchased;
+            if (spType === 0) {
+              return `<div class="item-card" style="background:var(--sub);border-color:var(--border);justify-content:center;">
+                <div class="top-row"><span class="tag-mini" style="background:#E0DAD0;color:var(--ink-sub);">特殊道具</span></div>
+                <div style="font-size:15px;font-weight:900;color:var(--ink-sub);margin:14px 0 4px;">空空如也</div>
+                <div class="item-sub">刷新几率出龙鳞或怀表</div>
+                <button class="btn btn-xs btn-muted" style="width:100%;margin-top:10px;" disabled>空空如也</button>
+              </div>`;
+            }
+            const isW = spType === 2;
+            const cost = isW ? ENG.REGRET_WATCH_PRICE : ENG.DRAGON_SCALE_PRICE;
+            const owned = isW ? (d.RegretWatchCount || 0) : (d.DragonScaleCount || 0);
+            const avail = !bought;
+            return `<div class="item-card" style="background:${avail ? (isW ? '#ECE8FA' : '#E8F8F2') : 'var(--sub)'};border-color:${avail ? (isW ? '#7C54C6' : '#38947C') : 'var(--border)'};">
+              <div class="top-row">
+                <span class="tag-mini" style="background:${isW ? '#DDD2F8' : '#CCEFE2'};color:${isW ? '#5834A2' : '#1E6654'};">${isW ? '时光撤回' : '锻造保护'}</span>
+                <span style="font-size:10.5px;font-weight:800;color:var(--ink-sub);">持有 ${owned}</span>
+              </div>
+              ${uiSpriteHtml(isW ? 6 : 4, 52)}
+              <div class="item-name">${isW ? '悔恨的怀表' : '开裂的龙鳞'}</div>
+              <div class="item-sub">${isW ? '撤回上次失败锻造/合成' : '锻造失败防碎保底'}</div>
+              <button class="btn btn-xs ${avail && d.Coins >= cost ? 'btn-leaf' : 'btn-muted'}" style="width:100%;margin-top:8px;" id="btnBuyScale" ${bought ? 'disabled' : ''}>
+                ${bought ? '已购入' : `购买 · ${cost} 币`}
+              </button>
+            </div>`;
+          })()}
         </div>
       </div>`;
 
@@ -903,6 +998,17 @@
       ui.forgeIsShowcase = target.IsShowcaseEntry;
     }
 
+    const canUndoForge = !!(d.LastFailure && d.LastFailure.Kind === 'Forge');
+    const forgeUndoHtml = canUndoForge ? `
+      <div class="card" style="background:linear-gradient(135deg,#F2ECFF,#E4DCFF);border:1.8px solid #7C5CE0;padding:10px 12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:800;color:#462C96;flex:1;min-width:160px;">
+            ⏳ ${esc(d.LastFailure.Summary || '上次锻造碎裂可撤回')}（怀表：${d.RegretWatchCount || 0} 块）
+          </div>
+          <button class="btn btn-xs" id="btnForgeUndoWatch" style="background:#6C4AD6;color:#fff;border-color:#5334B5;">⏳ 怀表撤回</button>
+        </div>
+      </div>` : '';
+
     let stageHtml = `<div class="card" style="text-align:center;color:var(--ink-sub);padding:20px;">暂无可锻造物品，先拆礼盒收集吧～</div>`;
     if (target) {
       const def = CAT.ITEM_BY_ID[target.ItemId];
@@ -918,9 +1024,10 @@
 
       stageHtml = `
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-            <span class="res-pill slip" style="font-size:11.5px;">${uiSpriteHtml(5, 16)} 报销单：${d.ReimbursementSlipCount} 张</span>
-            <span class="res-pill" style="font-size:11.5px;background:#E8F8F2;border-color:#38947C;color:#1E6654;">${uiSpriteHtml(4, 16)} 龙鳞：${d.DragonScaleCount} 片</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <span class="res-pill slip" style="font-size:11px;">${uiSpriteHtml(5, 15)} 报销单：${d.ReimbursementSlipCount}</span>
+            <span class="res-pill" style="font-size:11px;background:#E8F8F2;border-color:#38947C;color:#1E6654;">${uiSpriteHtml(4, 15)} 龙鳞：${d.DragonScaleCount}</span>
+            <span class="res-pill" style="font-size:11px;background:#EFE8FF;border-color:#7C5CE0;color:#462C96;">${uiSpriteHtml(6, 15)} 怀表：${d.RegretWatchCount || 0}</span>
           </div>
           <div style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:${m.cardBg};border:2px solid ${target.IsShowcaseEntry ? '#945CD4' : m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
             ${itemSpriteHtml(def.id, 64, false)}
@@ -934,6 +1041,7 @@
               <div style="font-size:12.5px;font-weight:800;margin-top:3px;color:${chance >= 50 ? 'var(--leaf-dark)' : 'var(--coral)'};">
                 成功率：${chance.toFixed(1)}% · 消耗报销单 ×${slipCost} 张
               </div>
+              ${target.RegretWatchUsed ? `<div style="font-size:11px;color:#8B4C9E;font-weight:800;margin-top:2px;">⏳ 本件已使用过悔恨的怀表（不可再撤回）</div>` : ''}
             </div>
           </div>
           <div style="margin-top:8px;padding:8px 10px;border-radius:11px;font-size:12px;font-weight:700;cursor:pointer;background:${chenFree ? '#F2EAFE' : (ui.forgeUseScale && d.DragonScaleCount > 0 && scaleRem > 0 ? '#E8F8F2' : '#FEECEB')};border:1.5px solid ${chenFree ? '#846CE0' : (ui.forgeUseScale && d.DragonScaleCount > 0 && scaleRem > 0 ? '#38947C' : 'var(--coral)')};" id="btnToggleScale">
@@ -949,7 +1057,7 @@
         </div>`;
     }
 
-    main.innerHTML = `${subBar}${stageHtml}
+    main.innerHTML = `${subBar}${forgeUndoHtml}${stageHtml}
       <div class="item-grid">
         ${list.map((ov) => {
           const it = CAT.ITEM_BY_ID[ov.ItemId];
@@ -966,6 +1074,9 @@
           </div>`;
         }).join('')}
       </div>`;
+
+    const fUndo = document.getElementById('btnForgeUndoWatch');
+    if (fUndo) fUndo.onclick = confirmRegretWatchUndo;
 
     const tg = document.getElementById('btnToggleScale');
     if (tg) tg.onclick = () => { ui.forgeUseScale = !ui.forgeUseScale; render(); };
@@ -1046,62 +1157,139 @@
   }
 
   function renderSynthBody(main, subBar) {
-    const used = {};
-    ui.synthSlots.forEach((id) => { used[id] = (used[id] || 0) + 1; });
-    const slotTier = ui.synthSlots.length > 0 && CAT.ITEM_BY_ID[ui.synthSlots[0]] ? CAT.ITEM_BY_ID[ui.synthSlots[0]].rarity : null;
-    const allSame = ui.synthSlots.length === 3 && ui.synthSlots[0] === ui.synthSlots[1] && ui.synthSlots[1] === ui.synthSlots[2];
-    const isTwoStarSame = slotTier !== null && slotTier >= 4 && allSame;
-    const isPinkTwoStar = slotTier === 6 && ui.synthSlots.length === 3;
-    const ready = ui.synthSlots.length === 3 && (isTwoStarSame || isPinkTwoStar || (slotTier !== null && slotTier < 7));
+    // 兼容旧结构：统一规范为 { Uid, ItemId, EnhanceLevel }
+    ui.synthSlots = (ui.synthSlots || []).map((x) => (typeof x === 'string' ? { Uid: null, ItemId: x, EnhanceLevel: 0 } : x)).filter((x) => x && CAT.ITEM_BY_ID[x.ItemId]);
 
-    const mats = engine.data.Inventory.map((s) => {
-      const rem = s.Count - (used[s.ItemId] || 0);
-      return { ItemId: s.ItemId, Count: rem };
-    }).filter((s) => {
-      const it = CAT.ITEM_BY_ID[s.ItemId];
-      if (!it || s.Count <= 0) return false;
-      if (ui.synthFilter >= 0 && it.rarity !== ui.synthFilter) return false;
-      if (slotTier !== null && it.rarity !== slotTier) return false;
-      return true;
-    }).sort((a, b) => CAT.ITEM_BY_ID[a.ItemId].rarity - CAT.ITEM_BY_ID[b.ItemId].rarity);
+    const usedNormal = {};
+    const usedUids = {};
+    ui.synthSlots.forEach((s) => {
+      if (s.Uid) usedUids[s.Uid] = true;
+      else usedNormal[s.ItemId] = (usedNormal[s.ItemId] || 0) + 1;
+    });
 
-    main.innerHTML = `${subBar}
+    const firstSlot = ui.synthSlots[0] || null;
+    const slotTier = firstSlot ? CAT.ITEM_BY_ID[firstSlot.ItemId].rarity : null;
+    const hasAnyEnhanced = ui.synthSlots.some((s) => (s.EnhanceLevel || 0) > 0);
+    const lockItemId = hasAnyEnhanced && firstSlot ? firstSlot.ItemId : null;
+    const allSame = ui.synthSlots.length === 3 && ui.synthSlots[0].ItemId === ui.synthSlots[1].ItemId && ui.synthSlots[1].ItemId === ui.synthSlots[2].ItemId;
+    const isEnhancedMode = ui.synthSlots.length === 3 && hasAnyEnhanced && allSame;
+    const sumTargetLv = ui.synthSlots.reduce((acc, s) => acc + Math.max(1, s.EnhanceLevel || 0), 0);
+    const enhRate = ENG.getEnhancedSynthSuccessChance(sumTargetLv);
+    const isTwoStarSame = !hasAnyEnhanced && slotTier !== null && slotTier >= 4 && allSame;
+    const isPinkTwoStar = !hasAnyEnhanced && slotTier === 6 && ui.synthSlots.length === 3;
+    const ready = ui.synthSlots.length === 3 && (isEnhancedMode || (!hasAnyEnhanced && (isTwoStarSame || isPinkTwoStar || (slotTier !== null && slotTier < 7))));
+
+    const mats = [];
+    engine.getOwnedItems().forEach((ov) => {
+      const it = CAT.ITEM_BY_ID[ov.ItemId];
+      if (!it) return;
+      if (ov.Uid) {
+        if (usedUids[ov.Uid]) return;
+      } else {
+        const rem = ov.Count - (usedNormal[ov.ItemId] || 0);
+        if (rem <= 0) return;
+        ov = Object.assign({}, ov, { Count: rem });
+      }
+      if (ui.synthFilter >= 0 && it.rarity !== ui.synthFilter) return;
+      if (slotTier !== null && it.rarity !== slotTier) return;
+      if (lockItemId && it.id !== lockItemId) return;
+      // 若已放入普通品，选择已强化品时必须与已有槽位全部同名
+      if ((ov.EnhanceLevel || 0) > 0 && ui.synthSlots.length > 0 && !ui.synthSlots.every((s) => s.ItemId === it.id)) return;
+      mats.push(ov);
+    });
+    mats.sort((a, b) => {
+      const ra = CAT.ITEM_BY_ID[a.ItemId].rarity, rb = CAT.ITEM_BY_ID[b.ItemId].rarity;
+      if (rb !== ra) return rb - ra;
+      if ((b.EnhanceLevel || 0) !== (a.EnhanceLevel || 0)) return (b.EnhanceLevel || 0) - (a.EnhanceLevel || 0);
+      return CAT.ITEM_BY_ID[b.ItemId].price - CAT.ITEM_BY_ID[a.ItemId].price;
+    });
+
+    const d = engine.data;
+    const canUndoSynth = !!(d.LastFailure && d.LastFailure.Kind === 'Synth');
+    const synthUndoHtml = canUndoSynth ? `
+      <div class="card" style="background:linear-gradient(135deg,#F2ECFF,#E4DCFF);border:1.8px solid #7C5CE0;padding:10px 12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:800;color:#462C96;flex:1;min-width:160px;">
+            ⏳ ${esc(d.LastFailure.Summary || '上次合成失败可撤回')}（怀表：${d.RegretWatchCount || 0} 块）
+          </div>
+          <button class="btn btn-xs" id="btnSynthUndoWatch" style="background:#6C4AD6;color:#fff;border-color:#5334B5;">⏳ 怀表撤回</button>
+        </div>
+      </div>` : '';
+
+    let previewHtml = '';
+    if (isEnhancedMode) {
+      previewHtml = `<div style="margin-bottom:8px;padding:7px 10px;border-radius:10px;background:#FFF4E5;border:1.5px solid #E59836;font-size:12px;font-weight:800;color:#9A4C0C;">
+        ★ 强化升星合成：目标 <b>${ENG.getStarBadge(sumTargetLv)} +${sumTargetLv}</b> · 成功率 <b>${enhRate}%</b>（显著高于锻造；失败可用悔恨怀表撤回，每件限 1 次）
+      </div>`;
+    } else if (hasAnyEnhanced) {
+      previewHtml = `<div style="margin-bottom:8px;padding:7px 10px;border-radius:10px;background:#F3EEFF;border:1.5px solid #8A6BE0;font-size:11.5px;font-weight:800;color:#4B3299;">
+        已放入已强化物品：请继续放入 <b>相同物品「${esc(CAT.ITEM_BY_ID[firstSlot.ItemId].name)}」</b>，等级将直接相加！
+      </div>`;
+    }
+
+    const goLabel = isEnhancedMode ? `合成 +${sumTargetLv} (${enhRate}%)`
+      : ((isTwoStarSame || isPinkTwoStar) ? '合成 2 星 ★★' : '开始合成');
+
+    main.innerHTML = `${subBar}${synthUndoHtml}
       <div class="card">
-        <div style="font-size:13px;font-weight:800;margin-bottom:4px;">三合一合成台（遗留不可合成）</div>
-        <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:10px;">金以下 3 件合高 1 阶；金/红/粉/黑 3 件相同直合 2★ (+3)；3 件粉色融合随机得 2★ 粉色限定！</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <div style="font-size:13px;font-weight:800;">三合一合成台 · 强化等级叠加</div>
+          <span class="res-pill" style="font-size:11px;background:#EFE8FF;border-color:#7C5CE0;color:#462C96;">${uiSpriteHtml(6, 14)} 怀表：${d.RegretWatchCount || 0}</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:8px;line-height:1.45;">
+          · 普通 3 件同品质升 1 阶；金/红/粉/黑 3 件相同直合 2★ (+3)；<br/>
+          · <b>2★ / 已强化物品</b>只能与<b>相同物品</b>合成，强化等级相加（如 +3+1+1→+5、+3+3+1→+7），成功率高于锻造！
+        </div>
+        ${previewHtml}
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
           ${[0, 1, 2].map((i) => {
-            const id = ui.synthSlots[i];
-            const it = id ? CAT.ITEM_BY_ID[id] : null;
-            if (!it) return `<div class="set-slot" style="min-height:76px;justify-content:center;color:var(--ink-sub);font-size:11.5px;">材料 ${i + 1}</div>`;
+            const sl = ui.synthSlots[i];
+            const it = sl ? CAT.ITEM_BY_ID[sl.ItemId] : null;
+            if (!it) return `<div class="set-slot" style="min-height:82px;justify-content:center;color:var(--ink-sub);font-size:11.5px;">材料 ${i + 1}</div>`;
             const m = ENG.getMeta(it.rarity);
-            return `<div class="set-slot syn-rem" data-i="${i}" style="cursor:pointer;background:${m.cardBg};border-color:${m.border};">
-              ${itemSpriteHtml(it.id, 42, false)}<div class="item-name">${esc(it.name)}</div>
+            const lv = sl.EnhanceLevel || 0;
+            return `<div class="set-slot syn-rem" data-i="${i}" style="cursor:pointer;background:${m.cardBg};border-color:${lv > 0 ? '#D89620' : m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
+              <div style="font-size:10px;font-weight:900;color:${lv > 0 ? '#B86A08' : 'var(--ink-sub)'};">${lv > 0 ? `${ENG.getStarBadge(lv)} +${lv}` : '★ +0 (计1)'}</div>
+              ${itemSpriteHtml(it.id, 40, false)}<div class="item-name">${esc(it.name)}</div>
             </div>`;
           }).join('')}
         </div>
         <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm ${ready ? 'btn-leaf' : 'btn-muted'}" style="flex:1.4;" id="btnSynGo" ${ready ? '' : 'disabled'}>${(isTwoStarSame || isPinkTwoStar) ? '合成 2 星 ★★' : '开始合成'}</button>
+          <button class="btn btn-sm ${ready ? (isEnhancedMode ? 'btn-coral' : 'btn-leaf') : 'btn-muted'}" style="flex:1.4;" id="btnSynGo" ${ready ? '' : 'disabled'}>${goLabel}</button>
           <button class="btn btn-sm btn-gold" id="btnSynAuto">自动选3件</button>
           <button class="btn btn-sm btn-muted" id="btnSynClr">清空</button>
         </div>
       </div>
       <div class="card" style="padding:10px;">${renderRarityFilters(ui.synthFilter, 'syn')}</div>
       <div class="item-grid">
-        ${mats.map((s) => {
-          const it = CAT.ITEM_BY_ID[s.ItemId];
+        ${mats.map((ov) => {
+          const it = CAT.ITEM_BY_ID[ov.ItemId];
           const m = ENG.getMeta(it.rarity);
-          return `<div class="item-card syn-add" data-id="${it.id}" style="cursor:pointer;background:${m.cardBg};border-color:${m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
-            <div class="top-row"><span class="tag-mini" style="background:${m.badgeBg};color:${m.badgeText};">${m.label}</span><span style="font-size:11px;font-weight:800;">剩 ${s.Count}</span></div>
+          const lv = ov.EnhanceLevel || 0;
+          return `<div class="item-card syn-add" data-uid="${ov.Uid || ''}" data-id="${it.id}" data-lv="${lv}" style="cursor:pointer;background:${m.cardBg};border-color:${lv > 0 ? '#D89620' : m.border};color:${m.dark ? m.badgeText : 'var(--ink)'};">
+            <div class="top-row">
+              <span class="tag-mini" style="background:${m.badgeBg};color:${m.badgeText};">${m.label}</span>
+              <span class="tag-mini" style="background:${lv > 0 ? 'var(--gold)' : 'var(--raven)'};color:${lv > 0 ? '#3B2D23' : '#fff'};">${lv > 0 ? `+${lv}` : `剩${ov.Count}`}</span>
+            </div>
             ${itemSpriteHtml(it.id, 46, false)}
             <div class="item-name">${esc(it.name)}</div>
+            ${lv > 0 ? `<div class="item-sub" style="color:#A05A08;font-weight:800;">${ENG.getStarBadge(lv)} 计 +${lv} 级${ov.RegretWatchUsed ? ' · 已用怀表' : ''}</div>` : ''}
           </div>`;
         }).join('')}
       </div>`;
 
+    const sUndo = document.getElementById('btnSynthUndoWatch');
+    if (sUndo) sUndo.onclick = confirmRegretWatchUndo;
+
     bindRarityFilters(main, 'syn', (val) => { ui.synthFilter = val; render(); });
     main.querySelectorAll('.syn-rem').forEach((el) => { el.onclick = () => { ui.synthSlots.splice(Number(el.dataset.i), 1); render(); }; });
-    main.querySelectorAll('.syn-add').forEach((el) => { el.onclick = () => { if (ui.synthSlots.length < 3) { ui.synthSlots.push(el.dataset.id); render(); } }; });
+    main.querySelectorAll('.syn-add').forEach((el) => {
+      el.onclick = () => {
+        if (ui.synthSlots.length >= 3) return;
+        ui.synthSlots.push({ Uid: el.dataset.uid || null, ItemId: el.dataset.id, EnhanceLevel: Number(el.dataset.lv) || 0 });
+        render();
+      };
+    });
     document.getElementById('btnSynClr').onclick = () => { ui.synthSlots = []; render(); };
     document.getElementById('btnSynAuto').onclick = () => {
       ui.synthSlots = [];
@@ -1109,22 +1297,28 @@
         if (ui.synthFilter >= 0 && ui.synthFilter !== r) continue;
         const pick = [];
         for (const s of engine.data.Inventory) {
-          const d = CAT.ITEM_BY_ID[s.ItemId];
-          if (!d || d.rarity !== r) continue;
+          const itDef = CAT.ITEM_BY_ID[s.ItemId];
+          if (!itDef || itDef.rarity !== r) continue;
           const take = Math.min(s.Count, 3 - pick.length);
-          for (let k = 0; k < take; k++) pick.push(d.id);
+          for (let k = 0; k < take; k++) pick.push({ Uid: null, ItemId: itDef.id, EnhanceLevel: 0 });
           if (pick.length === 3) break;
         }
         if (pick.length === 3) { ui.synthSlots = pick; render(); return; }
       }
-      showToast('没有凑满 3 件的同品质材料');
+      showToast('没有凑满 3 件的同品质普通材料');
     };
     document.getElementById('btnSynGo').onclick = () => {
-      const r = engine.synthesize(ui.synthSlots.slice());
-      if (!r.ok) { showToast(r.message); return; }
+      const r = engine.synthesizeSlots(ui.synthSlots.slice());
+      if (!r.executed) { showToast(r.message); return; }
       ui.synthSlots = [];
-      if (engine.data.Settings.EnableSound) audio.playOpen(r.item.rarity, false, false);
-      showItemRevealModal(r.item, r.enhanceLevel, !r.isTwoStar, r.isNew, true, null);
+      if (r.ok && r.item) {
+        if (engine.data.Settings.EnableSound) audio.playOpen(r.item.rarity, false, false);
+        showToast(r.message);
+        showItemRevealModal(r.item, r.enhanceLevel, !r.isTwoStar, r.isNew, true, null);
+      } else {
+        if (engine.data.Settings.EnableSound) audio.playForge(false, false);
+        showToast(r.message);
+      }
       render();
     };
   }
@@ -1458,7 +1652,7 @@
       <div style="padding:10px;border-radius:12px;background:#FEF0F7;border:1.5px solid var(--pink);color:#94225C;margin-bottom:12px;">
         <div style="font-size:12.5px;font-weight:800;">🎁 本次 v${CAT.APP_VERSION} 特别更新奖励</div>
         <div style="font-size:12px;margin-top:3px;">${esc(rw.summary)}</div>
-        <div style="font-size:11.5px;margin-top:4px;font-weight:800;">${claimed ? '✓ 已自动发放到「待开礼盒」队列！' : '<button class="btn btn-xs btn-coral" id="btnClaimInNotice">立即领取</button>'}</div>
+        <div style="font-size:11.5px;margin-top:4px;font-weight:800;">${claimed ? '✓ 已自动发放到账号！' : '<button class="btn btn-xs btn-coral" id="btnClaimInNotice">立即领取</button>'}</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
         ${CAT.ANNOUNCEMENTS.map((a) => `
