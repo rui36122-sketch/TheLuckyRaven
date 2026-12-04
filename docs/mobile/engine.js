@@ -166,7 +166,7 @@ window.TLR_ENGINE = (function () {
       Codex: [],
       ShopOffers: [],
       Casino: {
-        InSession: false, Chips: 0, WinStreak: 0, BestWinStreak: 0,
+        InSession: false, Chips: 0, WonChips: 0, WinStreak: 0, BestWinStreak: 0,
         ShopRefreshesUsed: 0, TotalShopRefreshesLifetime: 0,
         HippoWins: 0, VultureWins: 0, SnakeWins: 0, DoveWins: 0,
         WesternRangerRewardClaimed: false, GamblingGodStreakAwarded: false,

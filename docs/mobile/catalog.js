@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.0 数值及 133 件藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.1 数值及 133 件藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.0";
+  const APP_VERSION = "3.0.1";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 19;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.0", coins: 8888, blackVouchers: 0, pinkVouchers: 0, pink: 3, red: 0, gold: 5, bonusItemId: "", summary: "8,888 仿真币 + 粉色·限定礼盒 × 3 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "3.0.1", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
     { tier: 1, colorName: "绿色", label: "正常", weight: 27.5, cardBg: "#EDF8EE", border: "#54A26C", badgeBg: "#D4EFDA", badgeText: "#28683E", boxBody: "#76C286", boxLid: "#5CA86E", boxRibbon: "#F6EAB2", glow: "#69BE7D", dark: false },
@@ -412,8 +412,18 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.0.1",
+      date: "最新优化",
+      title: "赌场暗市仅限「赢来的筹码」兑换",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "渡鸦大赌场暗市公平规则升级：暗市橱窗刷新、珍品兑换与精致礼盒兑换，现均仅限使用【牌桌赢来的筹码】支付，自带抵押或用仿真币换取的本金筹码不可直接用于暗市兑换！",
+        "赌场顶栏新增实时「🏆 赢来筹码（可兑）」显示，盈利余额清晰透明。"
+      ]
+    },
+    {
       version: "v3.0.0",
-      date: "2.0 时代大更新",
+      date: "历史大更新",
       title: "渡鸦大赌场 · 每日任务 · 2.0 成就与 334 件图鉴",
       reward: "8,888 仿真币 + 粉色礼盒 × 3 + 金色礼盒 × 5",
       items: [

@@ -112,7 +112,7 @@
   Proto._ensureCasino = function () {
     if (!this.data.Casino) {
       this.data.Casino = {
-        InSession: false, Chips: 0, WinStreak: 0, BestWinStreak: 0,
+        InSession: false, Chips: 0, WonChips: 0, WinStreak: 0, BestWinStreak: 0,
         ShopRefreshesUsed: 0, TotalShopRefreshesLifetime: 0,
         HippoWins: 0, VultureWins: 0, SnakeWins: 0, DoveWins: 0,
         WesternRangerRewardClaimed: false, GamblingGodStreakAwarded: false,
@@ -195,6 +195,7 @@
 
     c.InSession = true;
     c.Chips = total;
+    c.WonChips = 0;
     c.WinStreak = 0;
     c.ShopRefreshesUsed = 0;
     c.PawnedItems = pawns;
@@ -233,6 +234,7 @@
     if (!p || p.Redeemed) return { ok: false, message: '已赎回或无效项' };
     if (c.Chips < p.PawnValue) return { ok: false, message: `筹码不足（需 ${p.PawnValue.toLocaleString()}）` };
     c.Chips -= p.PawnValue;
+    if ((c.WonChips || 0) > c.Chips) c.WonChips = c.Chips;
     p.Redeemed = true;
     this._returnPawned(p);
     this.save(); this.emit();
@@ -261,7 +263,7 @@
       c.ActiveDebtNote = { ExpiresUtc: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), TotalRedeemCoins: forfVal * 2, Items: forfeited };
       debtMsg = ` 已签发 24 小时翻身欠条（${(forfVal * 2).toLocaleString()} 币赎回 ${forfeited.length} 件）！`;
     }
-    c.InSession = false; c.Chips = 0; c.WinStreak = 0; c.ShopRefreshesUsed = 0; c.PawnedItems = []; c.ShopOffers = [];
+    c.InSession = false; c.Chips = 0; c.WonChips = 0; c.WinStreak = 0; c.ShopRefreshesUsed = 0; c.PawnedItems = []; c.ShopOffers = [];
     this._casinoGame = null;
     this.save(); this.emit();
     return { ok: true, message: `🚪 离场结算完成！赎回 ${redCnt} 件，返还 ${cash.toLocaleString()} 仿真币。${debtMsg}` };
@@ -285,8 +287,10 @@
     if (!c.InSession) return { ok: false, message: '请先进入赌场' };
     if (c.ShopRefreshesUsed >= MAX_SHOP_REFRESH) return { ok: false, message: '本场刷新次数已达上限 (5/5)！' };
     const cost = 1000 + c.ShopRefreshesUsed * 500;
-    if (c.Chips < cost) return { ok: false, message: `筹码不足（需 ${cost.toLocaleString()}）` };
+    const wonAvail = Math.max(0, Math.min(c.WonChips || 0, c.Chips || 0));
+    if (wonAvail < cost) return { ok: false, message: `暗市仅限使用【赢来的筹码】刷新！需 ${cost.toLocaleString()}（当前仅 ${wonAvail.toLocaleString()}，本金筹码不可兑换）` };
     c.Chips -= cost;
+    c.WonChips = Math.max(0, wonAvail - cost);
     c.ShopRefreshesUsed++;
     c.TotalShopRefreshesLifetime = (c.TotalShopRefreshesLifetime || 0) + 1;
     const sc = this.evaluateShowcase();
@@ -305,10 +309,12 @@
     const c = this._ensureCasino();
     const off = c.ShopOffers[idx];
     if (!off || off.Purchased) return { ok: false, message: '已兑换' };
-    if (c.Chips < off.ChipPrice) return { ok: false, message: `筹码不足（需 ${off.ChipPrice.toLocaleString()}）` };
+    const wonAvail = Math.max(0, Math.min(c.WonChips || 0, c.Chips || 0));
+    if (wonAvail < off.ChipPrice) return { ok: false, message: `暗市仅限使用【赢来的筹码】兑换！需 ${off.ChipPrice.toLocaleString()}（当前仅 ${wonAvail.toLocaleString()}，本金筹码不可兑换）` };
     const def = CAT.ITEM_BY_ID[off.ItemId];
     if (!def) return { ok: false, message: '未知物品' };
     c.Chips -= off.ChipPrice;
+    c.WonChips = Math.max(0, wonAvail - off.ChipPrice);
     off.Purchased = true;
     const isNew = this._addNormalItem(def.id);
     this.save(); this.emit();
@@ -331,8 +337,10 @@
     const c = this._ensureCasino();
     const price = EXQ_PRICES[rarity];
     if (!c.InSession || !price) return { ok: false, message: '无法兑换' };
-    if (c.Chips < price) return { ok: false, message: `筹码不足（需 ${price.toLocaleString()}）` };
+    const wonAvail = Math.max(0, Math.min(c.WonChips || 0, c.Chips || 0));
+    if (wonAvail < price) return { ok: false, message: `精致礼盒仅限使用【赢来的筹码】兑换！需 ${price.toLocaleString()}（当前仅 ${wonAvail.toLocaleString()}，本金筹码不可兑换）` };
     c.Chips -= price;
+    c.WonChips = Math.max(0, wonAvail - price);
     const r = this._grantExquisiteUnowned(rarity);
     this.save(); this.emit();
     return { ok: true, item: r.item, isNew: r.isNew, message: `🎁 精致礼盒开启！获得「${r.item.name}」${r.wasUnowned ? ' ★100%必新' : ''}` };
@@ -378,6 +386,7 @@
       }
       c.Chips += totalRet;
       net = totalRet - wager;
+      c.WonChips = Math.min(c.Chips, Math.max(0, c.WonChips || 0) + Math.max(0, net));
       if (npc === 'hippo') c.HippoWins = (c.HippoWins || 0) + 1;
       else if (npc === 'vulture') c.VultureWins = (c.VultureWins || 0) + 1;
       else if (npc === 'snake') c.SnakeWins = (c.SnakeWins || 0) + 1;
@@ -395,6 +404,7 @@
       }
     } else {
       c.WinStreak = 0;
+      c.WonChips = Math.min(c.Chips, Math.max(0, (c.WonChips || 0) - wager));
     }
     return { net, bonusText: bonuses.length ? ` [${bonuses.join(' · ')}]` : '' };
   };
@@ -920,10 +930,14 @@
   }
 
   function renderInSession(main, engine, cas, sc, h) {
+    const wonChips = Math.max(0, Math.min(cas.WonChips || 0, cas.Chips || 0));
     const header = `
       <div class="card" style="background:linear-gradient(145deg,#2E1220,#1B0D18);border:2px solid #F0BE48;color:#FFF0D0;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <div style="font-size:17px;font-weight:900;color:#FFE282;">🪙 筹码：${cas.Chips.toLocaleString()}</div>
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#FFE282;">🪙 总筹码：${cas.Chips.toLocaleString()}</div>
+            <div style="font-size:12px;font-weight:800;color:#82FAAE;margin-top:2px;">🏆 赢来筹码（暗市可兑）：${wonChips.toLocaleString()}</div>
+          </div>
           <div style="display:flex;gap:5px;">
             <button class="btn btn-xs cas-topup" data-a="1000" style="background:#4E3218;color:#FFE294;border-color:#E4B244;">+1000币</button>
             <button class="btn btn-xs cas-topup" data-a="5000" style="background:#4E3218;color:#FFE294;border-color:#E4B244;">+5000币</button>
@@ -968,7 +982,7 @@
             <div style="font-size:13px;font-weight:900;color:#FFE286;">💎 暗市橱窗 (${cas.ShopRefreshesUsed || 0}/5)</div>
             <button class="btn btn-xs ${canRef ? 'btn-coral' : 'btn-muted'}" id="btnCasRef" ${canRef ? '' : 'disabled'}>🔄 ${canRef ? `刷新(${nextCost})` : '已满5次'}</button>
           </div>
-          <div style="font-size:11px;color:#DFC4CE;margin-top:4px;">最低传说、最高遗留，第 5 次保底必出遗留！${sc.HasCasinoKingSet ? ' 👑赌场之王每3次必出赌场限定！' : ''}</div>
+          <div style="font-size:11px;color:#DFC4CE;margin-top:4px;">⚠ 仅限【赢来的筹码】兑换与刷新（当前可兑 ${wonChips.toLocaleString()}，本金筹码不可兑）！第 5 次保底必出遗留！${sc.HasCasinoKingSet ? ' 👑赌场之王每3次必出限定！' : ''}</div>
           <div class="item-grid" style="margin-top:8px;">
             ${(cas.ShopOffers || []).map((off, idx) => {
               const it = CAT.ITEM_BY_ID[off.ItemId]; if (!it) return '';
