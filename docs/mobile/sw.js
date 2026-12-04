@@ -1,14 +1,19 @@
-const CACHE_NAME = 'tlr-mobile-v2.12.6';
+const CACHE_NAME = 'tlr-mobile-v3.0.0';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './catalog.js',
   './engine.js',
+  './casino.js',
   './app.js',
   './manifest.webmanifest',
   './assets/items_sheet.png',
   './assets/ui_sheet.png',
+  './assets/npc_hippo.jpg',
+  './assets/npc_vulture.jpg',
+  './assets/npc_rattlesnake.jpg',
+  './assets/npc_dove.jpg',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];

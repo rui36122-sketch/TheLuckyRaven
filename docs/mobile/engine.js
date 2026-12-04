@@ -165,6 +165,14 @@ window.TLR_ENGINE = (function () {
       Achievements: [],
       Codex: [],
       ShopOffers: [],
+      Casino: {
+        InSession: false, Chips: 0, WinStreak: 0, BestWinStreak: 0,
+        ShopRefreshesUsed: 0, TotalShopRefreshesLifetime: 0,
+        HippoWins: 0, VultureWins: 0, SnakeWins: 0, DoveWins: 0,
+        WesternRangerRewardClaimed: false, GamblingGodStreakAwarded: false,
+        PawnedItems: [], ShopOffers: [], ActiveDebtNote: null
+      },
+      DailyQuests: { DateKey: '', BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, ClaimedIds: [] },
       Settings: {
         DropChancePercent: 1.0,
         ShowDropToast: true,
@@ -202,7 +210,13 @@ window.TLR_ENGINE = (function () {
     d.Achievements = Array.isArray(d.Achievements) ? d.Achievements : [];
     d.Codex = Array.isArray(d.Codex) ? d.Codex : [];
     d.ShopOffers = Array.isArray(d.ShopOffers) ? d.ShopOffers : [];
+    d.Casino = Object.assign({}, def.Casino, d.Casino || {});
+    d.Casino.PawnedItems = Array.isArray(d.Casino.PawnedItems) ? d.Casino.PawnedItems : [];
+    d.Casino.ShopOffers = Array.isArray(d.Casino.ShopOffers) ? d.Casino.ShopOffers : [];
+    d.DailyQuests = Object.assign({}, def.DailyQuests, d.DailyQuests || {});
+    d.DailyQuests.ClaimedIds = Array.isArray(d.DailyQuests.ClaimedIds) ? d.DailyQuests.ClaimedIds : [];
     d.Settings = Object.assign({}, def.Settings, d.Settings || {});
+    d.SchemaVersion = 6;
     d.Settings.DropChancePercent = 1.0;
     if (!d.MobilePatrolLastUtc) d.MobilePatrolLastUtc = new Date().toISOString();
     return d;
@@ -399,9 +413,12 @@ window.TLR_ENGINE = (function () {
       const codexSet = {};
       (this.data.Codex || []).forEach((c) => { if (c && c.ItemId) codexSet[c.ItemId] = true; });
       const sc = this.evaluateShowcase();
+      const cas = this.data.Casino || {};
 
-      const allCodex = CAT.ITEMS.every((it) => !!codexSet[it.id]);
-      const allSets = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasHaoSet && sc.HasChenSet
+      // 1.0 成就（精准按 1.0 原始 297 件图鉴 & 9 套判定，暂不冻结！）
+      const v1Ids = CAT.V1_CODEX_IDS || CAT.ITEMS.map((x) => x.id);
+      const allCodexV1 = v1Ids.every((id) => !!codexSet[id]);
+      const allSetsV1 = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasHaoSet && sc.HasChenSet
         && sc.HasBogeSet && sc.HasRuiSet && sc.HasPengSet && sc.HasCabbageSet && sc.HasGoldSet;
       const coins100k = (this.data.Coins || 0) >= 100000;
       const slips2000 = (this.data.ReimbursementSlipCount || 0) >= 2000;
@@ -422,8 +439,8 @@ window.TLR_ENGINE = (function () {
         newly.push(def);
       };
 
-      grant('ach_codex_1', allCodex);
-      grant('ach_sets_1', allSets);
+      grant('ach_codex_1', allCodexV1);
+      grant('ach_sets_1', allSetsV1);
       grant('ach_coins_100k', coins100k);
       grant('ach_slips_2000', slips2000);
       grant('ach_northeast_1', northeast);
@@ -431,8 +448,25 @@ window.TLR_ENGINE = (function () {
       grant('ach_tarot_club', allTarot);
       grant('ach_group_meeting', groupMeeting);
 
-      const allOthers = (CAT.ACHIEVEMENTS || []).every((a) => a.id === 'ach_raven_king_1' || !!unlocked[a.id]);
-      grant('ach_raven_king_1', allOthers);
+      const allOthersV1 = (CAT.ACHIEVEMENTS || []).filter((a) => a.versionTag === '1.0' && a.id !== 'ach_raven_king_1').every((a) => !!unlocked[a.id]);
+      grant('ach_raven_king_1', allOthersV1);
+
+      // 2.0 时代全新成就
+      const allCodexV2 = CAT.ITEMS.every((it) => !!codexSet[it.id]);
+      const allSetsV2 = allSetsV1 && sc.HasLaoBing3 && sc.HasTarotClubSet && sc.HasCasinoKingSet;
+      const gambleGod = (cas.BestWinStreak || 0) >= 5 || (cas.WinStreak || 0) >= 5;
+      const westRanger = (cas.HippoWins || 0) >= 6 && (cas.VultureWins || 0) >= 6 && (cas.SnakeWins || 0) >= 6 && (cas.DoveWins || 0) >= 6;
+      const laobingTrilogy = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasLaoBing3;
+
+      grant('ach_codex_2', allCodexV2);
+      grant('ach_sets_2', allSetsV2);
+      grant('ach_gamble_god', gambleGod);
+      grant('ach_west_ranger', westRanger);
+      grant('ach_casino_king', sc.HasCasinoKingSet);
+      grant('ach_laobing_trilogy', laobingTrilogy);
+
+      const allOthersV2 = (CAT.ACHIEVEMENTS || []).filter((a) => a.versionTag === '2.0' && a.id !== 'ach_raven_king_2').every((a) => !!unlocked[a.id]);
+      grant('ach_raven_king_2', allOthersV2);
 
       if (newly.length > 0) {
         this.save();
@@ -561,7 +595,7 @@ window.TLR_ENGINE = (function () {
     redeemBlackVoucher(itemId) {
       if ((this.data.BlackVoucherCount || 0) <= 0) return { ok: false, message: '当前没有可用的黑色·遗留自选兑换券' };
       const def = CAT.ITEM_BY_ID[itemId];
-      if (!def || def.rarity !== 7) return { ok: false, message: '请选择有效的黑色·遗留物品' };
+      if (!def || def.rarity !== 7 || def.casinoExclusive || def.excludeDrops) return { ok: false, message: '请选择有效的常规黑色·遗留物品（赌场限定仅能在赌场兑换）' };
       this.data.BlackVoucherCount--;
       const isNew = this._addNormalItem(def.id);
       this.save();
@@ -572,7 +606,7 @@ window.TLR_ENGINE = (function () {
     redeemPinkVoucher(itemId) {
       if ((this.data.PinkVoucherCount || 0) <= 0) return { ok: false, message: '当前没有可用的限定物品自选兑换券' };
       const def = CAT.ITEM_BY_ID[itemId];
-      if (!def || def.rarity !== 6) return { ok: false, message: '请选择有效的粉色·限定物品' };
+      if (!def || def.rarity !== 6 || def.casinoExclusive) return { ok: false, message: '请选择有效的粉色·限定物品（赌场限定物品只能在赌场中兑换）' };
       this.data.PinkVoucherCount--;
       const isNew = this._addNormalItem(def.id);
       this.save();
@@ -746,7 +780,10 @@ window.TLR_ENGINE = (function () {
       return box;
     }
 
-    _rollBoxRarity(hasLaoBing2, hasGoldSet) {
+    _rollBoxRarity(hasLaoBing2, hasGoldSet, hasLaoBing3) {
+      if (hasLaoBing3 === undefined && this.data) {
+        try { hasLaoBing3 = this.evaluateShowcase().HasLaoBing3; } catch (e) {}
+      }
       let total = 0;
       const weights = CAT.RARITIES.map((r, i) => {
         let w = r.weight;
@@ -755,6 +792,8 @@ window.TLR_ENGINE = (function () {
           w *= lbMult;
         }
         if (hasGoldSet && i === 4) w *= 2.0;
+        if (hasLaoBing3 && i === 5) w *= 1.35;
+        if (hasLaoBing3 && i === 6) w *= 1.45;
         total += w;
         return w;
       });
@@ -803,6 +842,7 @@ window.TLR_ENGINE = (function () {
     }
 
     _advanceShopCounter() {
+      if (this._bumpDailyQuest) this._bumpDailyQuest('Boxes', 1);
       this.data.BoxesOpenedSinceShopRefresh++;
       if (this.data.BoxesOpenedSinceShopRefresh >= SHOP_REFRESH_EVERY_BOXES) {
         this.data.BoxesOpenedSinceShopRefresh %= SHOP_REFRESH_EVERY_BOXES;
@@ -1210,6 +1250,7 @@ window.TLR_ENGINE = (function () {
           if (i >= 0) this.data.ForgedItems.splice(i, 1);
         });
         for (const k in needNormal) this._consumeNormal(k, needNormal[k]);
+        if (this._bumpDailyQuest) this._bumpDailyQuest('Synth', 1);
 
         const rate = getEnhancedSynthSuccessChance(targetLv);
         if (Math.random() * 100.0 < rate) {
@@ -1246,6 +1287,7 @@ window.TLR_ENGINE = (function () {
       matchedForged.forEach((fi) => { const i = this.data.ForgedItems.indexOf(fi); if (i >= 0) this.data.ForgedItems.splice(i, 1); });
       for (const k in needNormal) this._consumeNormal(k, needNormal[k]);
       this.data.LastFailure = null;
+      if (this._bumpDailyQuest) this._bumpDailyQuest('Synth', 1);
 
       if (isTwoStarSame || isPinkRandomTwoStar) {
         const targetItem = isPinkRandomTwoStar ? this._pickRandomItemOfRarity(6) : first;
@@ -1338,7 +1380,8 @@ window.TLR_ENGINE = (function () {
       this.data.SlotPityRed++;
       this.data.SlotPityPink++;
 
-      // 命运占卜使用礼盒同样计入每使用 30 个礼盒自动刷新商店
+      // 命运占卜/老虎机使用礼盒同样计入商店自动刷新与每日任务（礼盒使用 + 老虎机次数）
+      if (this._bumpDailyQuest) { this._bumpDailyQuest('Boxes', 1); this._bumpDailyQuest('Slot', 1); }
       this.data.BoxesOpenedSinceShopRefresh++;
       if (this.data.BoxesOpenedSinceShopRefresh >= SHOP_REFRESH_EVERY_BOXES) {
         this.data.BoxesOpenedSinceShopRefresh = 0;
@@ -1689,8 +1732,9 @@ window.TLR_ENGINE = (function () {
     evaluateShowcase() {
       const sum = {
         TotalPower: 0, NormalItemCount: 0, SetItemCount: 0, FigurineItemCount: 0,
-        HasLaoBing1: false, HasLaoBing2: false, HasHaoSet: false, HasChenSet: false,
+        HasLaoBing1: false, HasLaoBing2: false, HasLaoBing3: false, HasHaoSet: false, HasChenSet: false,
         HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false, HasPengSet: false,
+        HasTarotClubSet: false, HasCasinoKingSet: false,
         HasPolarEasterEgg: false, Items: [], ActiveSynergyTags: []
       };
       const present = {};
@@ -1716,6 +1760,7 @@ window.TLR_ENGINE = (function () {
         if (have === set.itemIds.length) {
           if (set.id === 'laobing_1') sum.HasLaoBing1 = true;
           else if (set.id === 'laobing_2') sum.HasLaoBing2 = true;
+          else if (set.id === 'laobing_3') sum.HasLaoBing3 = true;
           else if (set.id === 'hao_set') sum.HasHaoSet = true;
           else if (set.id === 'chen_set') sum.HasChenSet = true;
           else if (set.id === 'cabbage_set') sum.HasCabbageSet = true;
@@ -1724,6 +1769,7 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'rui_set') sum.HasRuiSet = true;
           else if (set.id === 'peng_set') sum.HasPengSet = true;
           else if (set.id === 'tarot_club_set') sum.HasTarotClubSet = true;
+          else if (set.id === 'casino_king_set') sum.HasCasinoKingSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;

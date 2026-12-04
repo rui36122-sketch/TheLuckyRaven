@@ -132,6 +132,16 @@
       btnAch.textContent = `🏆 ${engine.getUnlockedAchievementCount()}/${(CAT.ACHIEVEMENTS || []).length}`;
     }
 
+    const btnDaily = document.getElementById('btnDaily');
+    if (btnDaily && engine.getClaimableDailyQuestCount) {
+      const dc = engine.getClaimableDailyQuestCount();
+      btnDaily.textContent = dc > 0 ? `📋 任务(${dc})` : '📋 任务';
+      btnDaily.style.borderColor = dc > 0 ? '#E44636' : '#E48A2E';
+    }
+
+    const bCas = document.getElementById('badgeCasino');
+    if (bCas) bCas.classList.toggle('hidden', !(d.Casino && d.Casino.InSession));
+
     const btnNotice = document.getElementById('btnNotice');
     btnNotice.classList.toggle('unread', engine.hasUnseenNotice());
 
@@ -180,7 +190,7 @@
     if (cnt <= 0) { showToast('当前没有可用的黑色·遗留自选兑换券'); return; }
     const codexSet = {};
     engine.data.Codex.forEach((c) => { codexSet[c.ItemId] = true; });
-    const blacks = (CAT.ITEMS_BY_RARITY[7] || []).slice().sort((a, b) => {
+    const blacks = (CAT.ITEMS_BY_RARITY[7] || []).filter((it) => !it.casinoExclusive && !it.excludeDrops).sort((a, b) => {
       const an = !codexSet[a.id], bn = !codexSet[b.id];
       if (an !== bn) return an ? -1 : 1;
       return b.price - a.price;
@@ -245,7 +255,7 @@
     if (cnt <= 0) { showToast('当前没有可用的限定物品自选兑换券'); return; }
     const codexSet = {};
     engine.data.Codex.forEach((c) => { codexSet[c.ItemId] = true; });
-    const pinks = (CAT.ITEMS_BY_RARITY[6] || []).slice().sort((a, b) => {
+    const pinks = (CAT.ITEMS_BY_RARITY[6] || []).filter((it) => !it.casinoExclusive).sort((a, b) => {
       const an = !codexSet[a.id], bn = !codexSet[b.id];
       if (an !== bn) return an ? -1 : 1;
       return b.price - a.price;
@@ -291,12 +301,17 @@
     });
   }
 
+  function getCasinoHelpers() {
+    return { esc, itemSpriteHtml, showToast, openModal, closeModal, showItemRevealModal, render };
+  }
+
   function render() {
     updateChrome();
     const main = document.getElementById('mainView');
     if (ui.tab === 'gifts') renderGifts(main);
     else if (ui.tab === 'warehouse') renderWarehouse(main);
     else if (ui.tab === 'shop') renderShopOrSlot(main);
+    else if (ui.tab === 'casino' && window.TLR_CASINO_UI) window.TLR_CASINO_UI.renderCasinoTab(main, engine, getCasinoHelpers());
     else if (ui.tab === 'forge') renderForgeOrSynth(main);
     else if (ui.tab === 'showcase') renderShowcaseOrCodex(main);
     main.querySelectorAll('.btn-open-pink-voucher').forEach((el) => { el.onclick = showPinkVoucherModal; });
@@ -1810,7 +1825,7 @@
               <div class="ach-medal">${esc(a.badge)}</div>
               <div style="flex:1;min-width:0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span style="font-size:13.5px;font-weight:900;color:#FFF4D6;">${esc(a.name)}</span>
+                  <span style="font-size:13.5px;font-weight:900;color:#FFF4D6;">[${a.versionTag || '1.0'}] ${esc(a.name)}</span>
                   <span class="tag-mini" style="background:rgba(244,196,68,0.2);color:${a.glow};border:1px solid ${a.color};">✦ 已觉醒</span>
                 </div>
                 <div style="font-size:11.5px;color:#CFC9E4;margin-top:3px;line-height:1.45;">${esc(a.lore)}</div>
@@ -1825,7 +1840,7 @@
             <div class="ach-medal">🔒</div>
             <div style="flex:1;min-width:0;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:13px;font-weight:800;color:#ACA6C4;">${esc(a.name)}</span>
+                <span style="font-size:13px;font-weight:800;color:#ACA6C4;">[${a.versionTag || '1.0'}] ${esc(a.name)}</span>
                 <span class="tag-mini" style="background:#262138;color:#8E88AC;">未激活</span>
               </div>
               <div style="font-size:11.5px;color:#8E88AC;margin-top:4px;line-height:1.45;">神秘线索：${esc(a.lockedHint)}</div>
@@ -1891,6 +1906,8 @@
 
   function init() {
     // 绑定顶栏与底栏
+    const btnDaily = document.getElementById('btnDaily');
+    if (btnDaily && window.TLR_CASINO_UI) btnDaily.onclick = () => window.TLR_CASINO_UI.showDailyQuestsModal(engine, getCasinoHelpers());
     const btnAch = document.getElementById('btnAchievements');
     if (btnAch) btnAch.onclick = showAchievementsModal;
     document.getElementById('btnNotice').onclick = showNoticeModal;

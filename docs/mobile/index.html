@@ -22,7 +22,8 @@
         <div class="res-pill slip" id="pillSlips">🧾 0单</div>
       </div>
       <div class="top-actions">
-        <button class="icon-btn ach-btn" id="btnAchievements">🏆 0/8</button>
+        <button class="icon-btn" id="btnDaily" style="background:#FFF0DA;border-color:#E48A2E;color:#984810;">📋 任务</button>
+        <button class="icon-btn ach-btn" id="btnAchievements">🏆 0/16</button>
         <button class="icon-btn" id="btnNotice">📜 公告</button>
         <button class="icon-btn" id="btnSettings">⚙ 设置</button>
       </div>
@@ -33,9 +34,10 @@
     <nav class="tabbar" id="tabBar">
       <button class="tab-item active" data-tab="gifts"><span class="tab-ico">🎁</span><span>礼盒</span><span class="tab-badge hidden" id="badgeBoxes">0</span></button>
       <button class="tab-item" data-tab="warehouse"><span class="tab-ico">🎒</span><span>仓库</span><span class="tab-badge hidden" id="badgeBag">0</span></button>
-      <button class="tab-item" data-tab="shop"><span class="tab-ico">🏪</span><span>商店/抽</span></button>
-      <button class="tab-item" data-tab="forge"><span class="tab-ico">🔨</span><span>锻造/合</span></button>
-      <button class="tab-item" data-tab="showcase"><span class="tab-ico">🏛</span><span>收藏/鉴</span></button>
+      <button class="tab-item" data-tab="shop"><span class="tab-ico">🏪</span><span>商店</span></button>
+      <button class="tab-item" data-tab="casino"><span class="tab-ico">🎰</span><span>赌场</span><span class="tab-badge hidden" id="badgeCasino">赌</span></button>
+      <button class="tab-item" data-tab="forge"><span class="tab-ico">🔨</span><span>锻/合</span></button>
+      <button class="tab-item" data-tab="showcase"><span class="tab-ico">🏛</span><span>收藏</span></button>
     </nav>
   </div>
 
@@ -45,6 +47,7 @@
 
   <script src="./catalog.js"></script>
   <script src="./engine.js"></script>
+  <script src="./casino.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
