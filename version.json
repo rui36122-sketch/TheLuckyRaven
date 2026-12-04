@@ -1,5 +1,5 @@
 {
-  "version": "3.0.1",
-  "notes": "1. 赌场暗市公平规则升级：暗市橱窗刷新、珍品兑换及精致红/粉/黑礼盒现均仅限使用【牌桌赢来的筹码】兑换，带入/购买的本金筹码不可直接用于暗市兑换！2. 赌场顶栏新增「🏆 赢来筹码」实时余额显示。3. 常规更新奖励：金色礼盒 × 5 + 红色礼盒 × 1。",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.1/TheLuckyRaven_Update.zip"
+  "version": "3.0.2",
+  "notes": "1. 修复进入赌场游戏后 NPC 台词来回闪烁的 BUG，现在每次进入稳定随机展示一句开场台词！2. 恶魔左轮微降难度（双方3v3血+奇偶轮交替先手）。3. 白鸽新增技能【🎩绅士礼】额外多扔2颗骰子(共8骰)！4. 响尾蛇炸金花第1轮强制闷牌，新增技能【☠麻痹毒素】阻止你一轮操作并强制看牌！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.2/TheLuckyRaven_Update.zip"
 }
