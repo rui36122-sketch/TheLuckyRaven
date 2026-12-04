@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.1 数值及 133 件藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.2 数值及 133 件藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.1";
+  const APP_VERSION = "3.0.2";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 19;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.1", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "3.0.2", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
     { tier: 1, colorName: "绿色", label: "正常", weight: 27.5, cardBg: "#EDF8EE", border: "#54A26C", badgeBg: "#D4EFDA", badgeText: "#28683E", boxBody: "#76C286", boxLid: "#5CA86E", boxRibbon: "#F6EAB2", glow: "#69BE7D", dark: false },
@@ -412,8 +412,20 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
-      version: "v3.0.1",
+      version: "v3.0.2",
       date: "最新优化",
+      title: "赌场平衡调整 · 白鸽/响尾蛇新技能 · 修复台词闪烁",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "修复进入赌场牌桌后 NPC 台词反复来回切换闪烁的 BUG，现在每次入座稳定展示一句随机台词！",
+        "恶魔左轮微降难度：秃鹫血量调整为 3 血（3v3），每轮装弹改为奇偶轮交替先手！",
+        "阴险的白鸽新增技能【🎩 绅士礼】：额外多扔 2 颗骰子（共持 8 骰），AI 抓谎更敏锐！",
+        "嫉妒的响尾蛇炸金花第 1 轮必须闷牌，并新增技能【☠ 麻痹毒素】：阻止玩家一轮操作并强制看牌！"
+      ]
+    },
+    {
+      version: "v3.0.1",
+      date: "历史优化",
       title: "赌场暗市仅限「赢来的筹码」兑换",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [
