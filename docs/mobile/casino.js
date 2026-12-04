@@ -5,8 +5,9 @@
   const Proto = ENG.MobileGameEngine.prototype;
 
   const MIN_ENTRY_CHIPS = 8888;
-  const MIN_BET = 500;
+  const MIN_BET = 1000;
   const MAX_BET = 5000;
+  const CASHOUT_TAX_RATE = 0.10;
   const MAX_SHOP_REFRESH = 5;
   const EXQ_PRICES = { 5: 15000, 6: 25000, 7: 50000 };
 
@@ -256,17 +257,20 @@
         forfeited.push(p); forfVal += p.PawnValue;
       }
     });
-    const cash = c.Chips;
+    const rawChips = c.Chips;
+    const taxFee = rawChips > 0 ? Math.round(rawChips * CASHOUT_TAX_RATE) : 0;
+    const cash = Math.max(0, rawChips - taxFee);
     if (cash > 0) { this.data.Coins += cash; this.data.TotalCoinsEarned += cash; }
     let debtMsg = '';
-    if (forfeited.length > 0 && cash < MIN_BET) {
-      c.ActiveDebtNote = { ExpiresUtc: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), TotalRedeemCoins: forfVal * 2, Items: forfeited };
-      debtMsg = ` 已签发 24 小时翻身欠条（${(forfVal * 2).toLocaleString()} 币赎回 ${forfeited.length} 件）！`;
+    if (forfeited.length > 0 && rawChips < MIN_BET) {
+      const debtCost = Math.round(forfVal * 2.5);
+      c.ActiveDebtNote = { ExpiresUtc: new Date(Date.now() + 24 * 3600 * 1000).toISOString(), TotalRedeemCoins: debtCost, Items: forfeited };
+      debtMsg = ` 已签发 24 小时翻身欠条（${debtCost.toLocaleString()} 币(原值2.5倍)赎回 ${forfeited.length} 件）！`;
     }
     c.InSession = false; c.Chips = 0; c.WonChips = 0; c.WinStreak = 0; c.ShopRefreshesUsed = 0; c.PawnedItems = []; c.ShopOffers = [];
     this._casinoGame = null;
     this.save(); this.emit();
-    return { ok: true, message: `🚪 离场结算完成！赎回 ${redCnt} 件，返还 ${cash.toLocaleString()} 仿真币。${debtMsg}` };
+    return { ok: true, message: `🚪 离场结算完成！赎回 ${redCnt} 件，余 ${rawChips.toLocaleString()} 筹码扣 10% 赌场台费(${taxFee.toLocaleString()})后返还 ${cash.toLocaleString()} 仿真币。${debtMsg}` };
   };
 
   Proto.redeemCasinoDebtNote = function () {
@@ -380,9 +384,9 @@
         bonuses.push(`👑赌场之王+15%(+${kb})`);
       }
       if (c.WinStreak >= 3 && profit > 0) {
-        const sb = Math.round(profit * 0.20);
+        const sb = Math.round(profit * 0.15);
         totalRet += sb;
-        bonuses.push(`🔥${c.WinStreak}连胜+20%(+${sb})`);
+        bonuses.push(`🔥${c.WinStreak}连胜+15%(+${sb})`);
       }
       c.Chips += totalRet;
       net = totalRet - wager;
@@ -450,7 +454,7 @@
         st.quote = pickQuote('hippo', 'win');
       } else {
         st.won = true;
-        const r = this._settleCasinoRound('hippo', true, bet + Math.round(bet * 2.5), bet);
+        const r = this._settleCasinoRound('hippo', true, bet + bet * 2, bet);
         st.banner = `★ 黑杰克 BLACKJACK！净赢 +${r.net.toLocaleString()} 筹码！${r.bonusText}`;
         st.quote = pickQuote('hippo', 'lose');
       }
@@ -471,7 +475,7 @@
       st.quote = pickQuote('hippo', 'win');
     } else if (st.player.length >= 5) {
       st.reveal = true; st.finished = true; st.won = true;
-      const r = this._settleCasinoRound('hippo', true, st.bet + st.bet * 3, st.bet);
+      const r = this._settleCasinoRound('hippo', true, st.bet + Math.round(st.bet * 2.5), st.bet);
       st.banner = `🐉 五小龙神迹 (${ps.total}点)！净赢 +${r.net.toLocaleString()} 筹码！${r.bonusText}`;
       st.quote = pickQuote('hippo', 'lose');
     } else {
@@ -487,7 +491,7 @@
     const ps = bjScore(st.player);
     if (ds.total > 21 || ps.total > ds.total) {
       st.won = true;
-      const r = this._settleCasinoRound('hippo', true, st.bet + Math.round(st.bet * 1.2), st.bet);
+      const r = this._settleCasinoRound('hippo', true, st.bet * 2, st.bet);
       st.banner = `🎉 获胜！你 ${ps.total} 点 vs 河马 ${ds.total}${ds.total > 21 ? '(爆)' : ''} 点，净赢 +${r.net.toLocaleString()}！${r.bonusText}`;
       st.quote = pickQuote('hippo', 'lose');
     } else {
@@ -542,7 +546,7 @@
   Proto._checkRevEnd = function (st) {
     if (st.dHp <= 0) {
       st.finished = true; st.won = true;
-      const r = this._settleCasinoRound('vulture', true, st.bet + Math.round(st.bet * 2.5), st.bet);
+      const r = this._settleCasinoRound('vulture', true, st.bet + Math.round(st.bet * 1.5), st.bet);
       let perf = '';
       if (st.pHp >= 3) {
         const g = this._grantExquisiteUnowned(6);
@@ -640,14 +644,14 @@
   }
   Proto.startZjh = function () {
     const c = this._ensureCasino();
-    if (!c.InSession || c.Chips < MIN_BET) return { ok: false, message: '筹码不足底注 500！' };
+    if (!c.InSession || c.Chips < MIN_BET) return { ok: false, message: '筹码不足底注 1,000！' };
     c.Chips -= MIN_BET;
     const deck = makeDeck(1);
     this._casinoGame = {
-      type: 'zjh', finished: false, round: 1, unit: 500, invested: 500, pot: 1000,
+      type: 'zjh', finished: false, round: 1, unit: 1000, invested: 1000, pot: 2000,
       pSeen: false, dSeen: false, dBluff: Math.random() < 0.35, venomAvail: true,
       player: [deck.pop(), deck.pop(), deck.pop()], dealer: [deck.pop(), deck.pop(), deck.pop()],
-      reveal: false, won: false, log: '🐍 双方下底注 500（底池 1,000）！⚠ 第 1 轮必须闷牌，小心【☠麻痹毒素】！',
+      reveal: false, won: false, log: '🐍 双方下底注 1,000（底池 2,000）！⚠ 第 1 轮必须闷牌，小心【☠麻痹毒素】！',
       banner: '', quote: pickQuote('snake', 'taunt')
     };
     this.save(); this.emit();
@@ -673,12 +677,12 @@
       let ret = st.pot;
       let crit = '';
       if (pe.cat === 5) {
-        ret += st.pot * 2;
+        ret += Math.round(st.pot * 1.5);
         const fig = this._grantRandomFigurine();
         crit = ` ★隐藏彩蛋·豹子暴击${fig ? `+私藏手办「${fig.name}」` : ''}！`;
       } else if (pe.cat === 3 || pe.cat === 4) {
-        ret += Math.round(st.pot * 0.5);
-        crit = ` ★${pe.label}暴击+50%底池！`;
+        ret += Math.round(st.pot * 0.35);
+        crit = ` ★${pe.label}暴击+35%底池！`;
       }
       const r = this._settleCasinoRound('snake', true, ret, st.invested);
       st.banner = `🃏 大胜！你的【${pe.label}】击败【${de.label}】，净赢 +${r.net.toLocaleString()}！${crit}${r.bonusText}`;
@@ -705,7 +709,7 @@
       if (cost > 0) { c.Chips -= cost; st.invested += cost; st.pot += cost; }
       this._resolveZjh(st, false);
     } else {
-      if (act === 'raise') st.unit = Math.min(1500, st.unit + 250);
+      if (act === 'raise') st.unit = Math.min(2000, st.unit + 500);
       const need = st.pSeen ? st.unit * 2 : st.unit;
       const pay = Math.min(need, MAX_BET - st.invested);
       if (pay <= 0) { this._resolveZjh(st, false); }
@@ -788,7 +792,7 @@
     const win = openedByDealer ? holds : !holds;
     if (win) {
       st.won = true;
-      let ret = st.bet + Math.round(st.bet * 2.2);
+      let ret = st.bet + Math.round(st.bet * 1.6);
       let sharp = '';
       if (!openedByDealer && (st.bidCount - actual) >= 3) { ret += 1500; sharp = ' 🎯精准抓谎赏金+1,500！'; }
       const r = this._settleCasinoRound('dove', true, ret, st.bet);
@@ -956,7 +960,7 @@
           </div>
         </div>
         <div style="font-size:11px;color:#E6C8CE;margin-top:4px;">
-          🔥 连胜 ${cas.WinStreak}（3连胜+20% · 5连胜【赌神】）${sc.HasCasinoKingSet ? ' · 👑赌场之王+15%' : ''}
+          🔥 连胜 ${cas.WinStreak}（3连胜+15% · 5连胜【赌神】）${sc.HasCasinoKingSet ? ' · 👑赌场之王+15%' : ''}
         </div>
       </div>
       <div class="subtabs">
@@ -1021,7 +1025,7 @@
       body = `
         <div class="card" style="background:#261320;border:1.8px solid #E4B244;color:#FFF0D6;">
           <div style="font-size:13.5px;font-weight:900;color:#FFE286;margin-bottom:6px;">🚪 赎回抵押藏品 & 离场结算</div>
-          <div style="font-size:11.5px;color:#DFC4CE;margin-bottom:10px;">优先用筹码按原估值赎回抵押藏品，剩余筹码 1:1 返还仿真币。若输光无法赎回将签发 24 小时翻身欠条。</div>
+          <div style="font-size:11.5px;color:#DFC4CE;margin-bottom:10px;">优先按原估值 1:1 赎回抵押藏品（免税）；剩余筹码换回仿真币将抽取 10% 赌场台费！若输光无法赎回，24小时欠条按原值 2.5 倍赎回。</div>
           <button class="btn btn-leaf" style="width:100%;margin-bottom:10px;" id="btnCasLeave">✓ 优先赎回并离场结算</button>
           ${(cas.PawnedItems || []).map((p, i) => {
             const it = CAT.ITEM_BY_ID[p.ItemId];
@@ -1071,7 +1075,7 @@
   function renderActiveGameHtml(engine, cas, h) {
     const st = engine._casinoGame;
     const betBar = `<div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0;">
-      ${[500, 1000, 2000, 3000, 5000].map((b) => `<button class="btn btn-xs cas-bet" data-b="${b}" style="background:${cui.bet === b ? '#E4A228' : '#3A2030'};color:${cui.bet === b ? '#24140A' : '#FFE8C8'};border-color:#E4B244;">${b}</button>`).join('')}
+      ${[1000, 2000, 3000, 4000, 5000].map((b) => `<button class="btn btn-xs cas-bet" data-b="${b}" style="background:${cui.bet === b ? '#E4A228' : '#3A2030'};color:${cui.bet === b ? '#24140A' : '#FFE8C8'};border-color:#E4B244;">${b}</button>`).join('')}
     </div>`;
     const backBtn = `<button class="btn btn-xs" id="btnCasBack" style="background:#3A2030;color:#FFE4A8;border-color:#C89642;margin-bottom:8px;">← 返回四大牌桌</button>`;
     const npcMeta = {
@@ -1132,8 +1136,8 @@
     if (cui.game === 'zjh') {
       if (!st || st.type !== 'zjh') {
         return `${hdr}<div class="card" style="background:#1C162E;border:1.8px solid #AC70E8;color:#E6DCF8;">
-          <div style="font-size:12px;margin-bottom:10px;">底注 500 · 第1轮必须闷牌 · 技能【☠麻痹毒素】阻一轮操作并强制看牌 · 5轮上限5000 · 同牌蛇胜！</div>
-          <button class="btn btn-coral" style="width:100%;" id="btnZjhStart">🐍 下底注 500 发牌！</button></div>`;
+          <div style="font-size:12px;margin-bottom:10px;">底注 1000 · 第1轮必须闷牌 · 技能【☠麻痹毒素】阻一轮操作并强制看牌 · 5轮上限5000 · 同牌蛇胜！</div>
+          <button class="btn btn-coral" style="width:100%;" id="btnZjhStart">🐍 下底注 1000 发牌！</button></div>`;
       }
       const callCost = st.pSeen ? st.unit * 2 : st.unit;
       return `${hdr}<div class="card" style="background:#1C162E;border:1.8px solid #AC70E8;color:#E6DCF8;">
@@ -1144,11 +1148,11 @@
         ${!st.finished ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
           ${!st.pSeen ? `<button class="btn btn-xs" style="background:${st.round >= 2 ? '#4E3484' : '#3E3648'};color:#fff;border-color:#CCA8FF;" id="btnZjhPeek" ${st.round >= 2 ? '' : 'disabled'}>${st.round >= 2 ? '👀看牌' : '🔒首轮闷牌'}</button>` : ''}
           <button class="btn btn-xs btn-leaf" id="btnZjhCall">跟注(${callCost})</button>
-          <button class="btn btn-xs btn-gold" id="btnZjhRaise">加注+250</button>
+          <button class="btn btn-xs btn-gold" id="btnZjhRaise">加注+500</button>
           <button class="btn btn-xs btn-coral" id="btnZjhCmp">⚔比牌</button>
           <button class="btn btn-xs btn-muted" id="btnZjhFold">弃牌</button>
         </div>` : `<div style="font-weight:900;color:${st.won ? '#82FAAE' : '#FF9A92'};margin:8px 0;">${h.esc(st.banner)}</div>
-        <button class="btn btn-coral" style="width:100%;" id="btnZjhStart">再来一把 (500)</button>`}</div>`;
+        <button class="btn btn-coral" style="width:100%;" id="btnZjhStart">再来一把 (1000)</button>`}</div>`;
     }
 
     // dice
