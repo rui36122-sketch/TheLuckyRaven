@@ -1,5 +1,5 @@
 {
-  "version": "3.0.2",
-  "notes": "1. 修复进入赌场游戏后 NPC 台词来回闪烁的 BUG，现在每次进入稳定随机展示一句开场台词！2. 恶魔左轮微降难度（双方3v3血+奇偶轮交替先手）。3. 白鸽新增技能【🎩绅士礼】额外多扔2颗骰子(共8骰)！4. 响尾蛇炸金花第1轮强制闷牌，新增技能【☠麻痹毒素】阻止你一轮操作并强制看牌！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.2/TheLuckyRaven_Update.zip"
+  "version": "3.0.3",
+  "notes": "1. 四大赌场游戏单局最低下注/底注统一上调至 1,000 筹码（1000~5000）！2. 收紧赔率与风险代价：离场将剩余筹码换回仿真币抽取 10% 赌场台费（赎回抵押品与暗市兑换免税），破产翻身欠条上调至原值 2.5 倍，杜绝稳赚刷币！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.3/TheLuckyRaven_Update.zip"
 }
