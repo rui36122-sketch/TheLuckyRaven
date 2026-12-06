@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.3 数值及 133 件藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.4 数值及 133 件藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.3";
+  const APP_VERSION = "3.0.4";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 19;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.3", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "3.0.4", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
     { tier: 1, colorName: "绿色", label: "正常", weight: 27.5, cardBg: "#EDF8EE", border: "#54A26C", badgeBg: "#D4EFDA", badgeText: "#28683E", boxBody: "#76C286", boxLid: "#5CA86E", boxRibbon: "#F6EAB2", glow: "#69BE7D", dark: false },
@@ -412,8 +412,19 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.0.4",
+      date: "最新小更新",
+      title: "炸金花三档牌局 · 左轮开枪动画 · 21点新策略",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "炸金花分为 3 个牌局档位：底注 1,000(封顶 7,000)、底注 2,000(封顶 18,000)、底注 5,000(封顶 36,000)，充分体验五轮心理战！",
+        "恶魔左轮实装《骗子酒馆》风开枪动画：左轮瞄准自己/对手、枪口焰、震屏红闪与空弹青烟逐枪演绎！",
+        "21 点可玩性大幅提升：新增「👁 渡鸦窥牌 (300筹码)」偷看顶牌区间、河马明牌 A「🛡 买保险 (2:1)」、实时爆牌率分析与 2~3 张手牌战术加倍！"
+      ]
+    },
+    {
       version: "v3.0.3",
-      date: "最新优化",
+      date: "历史优化",
       title: "赌场高风险平衡 · 单局最低 1,000 筹码入局",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [
