@@ -1,5 +1,5 @@
 {
-  "version": "3.0.3",
-  "notes": "1. 四大赌场游戏单局最低下注/底注统一上调至 1,000 筹码（1000~5000）！2. 收紧赔率与风险代价：离场将剩余筹码换回仿真币抽取 10% 赌场台费（赎回抵押品与暗市兑换免税），破产翻身欠条上调至原值 2.5 倍，杜绝稳赚刷币！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.3/TheLuckyRaven_Update.zip"
+  "version": "3.0.4",
+  "notes": "1. 炸金花分3档牌局封顶：初级1000/7000、中级2000/18000、VIP豪赌5000/36000，告别两轮封顶！2. 恶魔左轮实装《骗子酒馆》风开枪动画与震撼枪声，支持逐枪旋转瞄准/后坐火光/受击震屏！3. 21点新增渡鸦窥牌(300筹码偷看下张区间)、A牌买保险(赔2:1)、实时爆牌风险%及2~3张战术加倍！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.4/TheLuckyRaven_Update.zip"
 }
