@@ -58,15 +58,23 @@
     return `<span class="item-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${bgW}px ${bgH}px;background-position:${x}px ${y}px;"></span>`;
   }
 
-  function uiSpriteHtml(idx, size) {
-    return `<span class="ui-sprite" style="width:${size}px;height:${size}px;background-size:${7 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
+  function uiSpriteHtml(idx, size, silhouette) {
+    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${9 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
   }
 
   function getRavenSpriteIdx(sc) {
-    if (sc.HasBogeSet && sc.HasRuiSet) return 3;
-    if (sc.HasRuiSet) return 2;
-    if (sc.HasBogeSet) return 1;
+    const skinId = engine.getEffectiveRavenSkin(sc);
+    if (skinId === 'boge') return 1;
+    if (skinId === 'rui') return 2;
+    if (skinId === 'polar') return 3;
+    if (skinId === 'ninja') return 7;
+    if (skinId === 'pirate') return 8;
     return 0;
+  }
+
+  function getRavenSkinName(skinId) {
+    const sk = (CAT.RAVEN_SKINS || []).find((x) => x.id === skinId);
+    return sk ? sk.name : '经典守护渡鸦';
   }
 
   function formatCountdown(ms) {
@@ -143,7 +151,7 @@
     if (bCas) bCas.classList.toggle('hidden', !(d.Casino && d.Casino.InSession));
 
     const btnNotice = document.getElementById('btnNotice');
-    btnNotice.classList.toggle('unread', engine.hasUnseenNotice());
+    btnNotice.classList.toggle('unread', engine.hasUnseenNotice() || !engine.isCurrentRewardClaimed());
 
     const bBoxes = document.getElementById('badgeBoxes');
     const boxCnt = d.PendingBoxes.length;
@@ -377,13 +385,18 @@
         </div>`;
     }
 
+    const activeSkinId = engine.getEffectiveRavenSkin(sc);
     main.innerHTML = `
       <div class="card raven-stage">
         <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
           <span style="font-size:13px;font-weight:800;">🐦 渡鸦巡逻站</span>
           <span style="font-size:11px;font-weight:800;color:var(--leaf-dark);">仿真战力 ${sc.TotalPower.toLocaleString()}</span>
         </div>
-        <div class="raven-tap-zone" id="ravenTapBtn" title="点我互动">${uiSpriteHtml(ravenIdx, 82)}</div>
+        <div class="raven-tap-zone" id="ravenTapBtn" title="点击换装">${uiSpriteHtml(ravenIdx, 82)}</div>
+        <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:-2px 0 4px;">
+          <button class="btn btn-xs btn-gold" id="btnRavenWardrobe">👕 ${esc(getRavenSkinName(activeSkinId))} · 换装</button>
+          <button class="btn btn-xs btn-leaf" id="btnRavenPet">🖐 摸摸互动掉礼盒</button>
+        </div>
         <div class="speech-bubble" id="ravenBubble">${esc(ui.ravenBubble)}</div>
         <div class="patrol-grid">
           <div class="mini-stat">
@@ -408,11 +421,13 @@
       ${boxSectionHtml}
     `;
 
-    document.getElementById('ravenTapBtn').onclick = () => {
+    const doPetRaven = () => {
       const zone = document.getElementById('ravenTapBtn');
-      zone.classList.remove('hop');
-      void zone.offsetWidth;
-      zone.classList.add('hop');
+      if (zone) {
+        zone.classList.remove('hop');
+        void zone.offsetWidth;
+        zone.classList.add('hop');
+      }
       const res = engine.interactWithRaven();
       ui.ravenBubble = res.bubble;
       const bEl = document.getElementById('ravenBubble');
@@ -426,6 +441,9 @@
         audio.playTap();
       }
     };
+    document.getElementById('ravenTapBtn').onclick = () => showRavenSkinModal();
+    document.getElementById('btnRavenWardrobe').onclick = () => showRavenSkinModal();
+    document.getElementById('btnRavenPet').onclick = doPetRaven;
 
     document.getElementById('btnToggleWalk').onclick = async () => {
       const r = await pedometer.toggle();
@@ -1341,7 +1359,7 @@
   // ==================== Tab 5: 收藏室（展柜 + 手办柜 + 9大套装）+ 博物图鉴 ====================
   function renderShowcaseOrCodex(main) {
     const sc = engine.evaluateShowcase();
-    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet].filter(Boolean).length;
+    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasLaoBing3, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet, sc.HasCasinoKingSet, sc.HasNinjaGodSet, sc.HasPirateKingSet].filter(Boolean).length;
     const subBar = `
       <div class="subtabs" style="gap:4px;">
         <button class="subtab${ui.showcaseSub === 'cabinet' ? ' active' : ''}" data-scsub="cabinet" style="font-size:11px;padding:7px 2px;">展柜(${sc.NormalItemCount})</button>
@@ -1655,19 +1673,76 @@
     }
   }
 
+  // ==================== 渡鸦形象自选衣橱弹窗 ====================
+  function showRavenSkinModal() {
+    const sc = engine.evaluateShowcase();
+    const curSkin = engine.getEffectiveRavenSkin(sc);
+    const skins = CAT.RAVEN_SKINS || [];
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 style="font-size:15.5px;">👕 小渡鸦形象衣橱</h3>
+        <button class="btn btn-xs btn-muted" id="btnSkinClose">关闭</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:10px;">在所有已激活的形象中任选换装；集齐对应套装可解锁更多酷炫形态！</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:60vh;overflow-y:auto;">
+        ${skins.map((sk) => {
+          const unlocked = engine.isRavenSkinUnlocked(sk.id, sc);
+          const active = curSkin === sk.id;
+          return `
+            <div class="skin-card" data-skin="${sk.id}" style="padding:10px 8px;border-radius:12px;text-align:center;background:${active ? '#ECFBF0' : (unlocked ? 'var(--card)' : '#EFEAE3')};border:2px solid ${active ? 'var(--leaf-dark)' : (unlocked ? sk.accent : 'var(--border)')};cursor:${unlocked ? 'pointer' : 'default'};">
+              <div style="display:flex;justify-content:center;margin-bottom:4px;">${uiSpriteHtml(sk.uiIdx, 60, !unlocked)}</div>
+              <div style="font-size:12.5px;font-weight:900;color:${unlocked ? 'var(--ink)' : 'var(--ink-sub)'};">${esc(sk.name)}</div>
+              <div style="font-size:10.5px;color:${unlocked ? 'var(--ink-sub)' : '#9C5C36'};margin:4px 0 7px;min-height:28px;line-height:1.35;">${unlocked ? esc(sk.desc) : '🔒 ' + esc(sk.unlockHint)}</div>
+              <button class="btn btn-xs ${active ? 'btn-leaf' : (unlocked ? 'btn-coral' : 'btn-muted')}" style="width:100%;" ${active || !unlocked ? 'disabled' : ''}>${active ? '✓ 当前穿戴' : (unlocked ? '👕 立即换装' : '🔒 未激活')}</button>
+            </div>`;
+        }).join('')}
+      </div>
+    `);
+    document.getElementById('btnSkinClose').onclick = closeModal;
+    document.querySelectorAll('.skin-card').forEach((el) => {
+      el.onclick = () => {
+        const sid = el.dataset.skin;
+        if (!engine.isRavenSkinUnlocked(sid, sc)) {
+          showToast('请先在收藏室集齐对应套装解锁该形象！');
+          return;
+        }
+        const r = engine.setSelectedRavenSkin(sid);
+        showToast(r.message);
+        if (r.ok) {
+          if (engine.data.Settings.EnableSound) audio.playOpen(4, false, false);
+          closeModal();
+          render();
+        }
+      };
+    });
+  }
+
   // ==================== 公告栏弹窗 ====================
   function showNoticeModal() {
     engine.markNoticeSeen();
     updateChrome();
     const claimed = engine.isCurrentRewardClaimed();
     const rw = CAT.CURRENT_UPDATE_REWARD;
+    const isChoice = engine.hasChoiceUpdateReward();
+    const choiceBtnsHtml = (isChoice && !claimed) ? `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;">
+        ${rw.choiceIds.map((cid, idx) => {
+          const it = CAT.ITEM_BY_ID[cid];
+          if (!it) return '';
+          const cols = ['#D44448', '#E49022', '#9C4ED4'];
+          const ems = ['🌍', '☀', '✨'];
+          return `<button class="btn btn-xs btn-choice-rw" data-cid="${cid}" style="background:${cols[idx % cols.length]};color:#fff;border-color:#7E2844;padding:8px 4px;line-height:1.3;">${ems[idx % ems.length]} 选 ${esc(it.name)}<br/>+${rw.choiceLevel || 9}</button>`;
+        }).join('')}
+      </div>` : '';
     openModal(`
       <h3 style="font-size:16.5px;margin-bottom:4px;">📜 渡鸦工坊更新公告栏</h3>
-      <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:10px;">每次更新均清晰记录改动并赠送专属礼盒（常规默认 5 金盒 + 1 红盒）</div>
+      <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:10px;">每次更新均清晰记录改动并赠送专属礼盒或自选福利</div>
       <div style="padding:10px;border-radius:12px;background:#FEF0F7;border:1.5px solid var(--pink);color:#94225C;margin-bottom:12px;">
         <div style="font-size:12.5px;font-weight:800;">🎁 本次 v${CAT.APP_VERSION} 特别更新奖励</div>
         <div style="font-size:12px;margin-top:3px;">${esc(rw.summary)}</div>
-        <div style="font-size:11.5px;margin-top:4px;font-weight:800;">${claimed ? '✓ 已自动发放到账号！' : '<button class="btn btn-xs btn-coral" id="btnClaimInNotice">立即领取</button>'}</div>
+        ${claimed
+          ? '<div style="font-size:11.5px;margin-top:4px;font-weight:800;">✓ 已领取并存入你的账号！</div>'
+          : (isChoice ? `<div style="font-size:11px;margin-top:4px;">请在下方三选一（直接以 +${rw.choiceLevel || 9} 存入仓库）：</div>${choiceBtnsHtml}` : '<div style="font-size:11.5px;margin-top:4px;font-weight:800;"><button class="btn btn-xs btn-coral" id="btnClaimInNotice">立即领取</button></div>')}
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
         ${CAT.ANNOUNCEMENTS.map((a) => `
@@ -1685,6 +1760,20 @@
       <button class="btn btn-leaf" style="width:100%;" id="btnCloseNotice">我知道了</button>
     `);
     document.getElementById('btnCloseNotice').onclick = closeModal;
+    document.querySelectorAll('.btn-choice-rw').forEach((btn) => {
+      btn.onclick = () => {
+        const cid = btn.dataset.cid;
+        const it = CAT.ITEM_BY_ID[cid];
+        const lv = rw.choiceLevel || 9;
+        confirmDialog('确认三选一奖励', `确定领取 <b>${esc(it ? it.name : cid)} +${lv}</b> 作为 v${CAT.APP_VERSION} 更新奖励吗？（每个账号仅限三选一领取 1 次）`, '确定领取', 'btn-coral', () => {
+          const r = engine.claimCurrentUpdateChoiceReward(cid);
+          showToast(r.message);
+          if (r.ok && engine.data.Settings.EnableSound) audio.playOpen(6, false, false);
+          showNoticeModal();
+          render();
+        });
+      };
+    });
     const cl = document.getElementById('btnClaimInNotice');
     if (cl) {
       cl.onclick = () => {
@@ -1940,8 +2029,8 @@
     checkOfflinePatrolAndNotify();
     render();
 
-    // 新版本首次打开自动展示公告栏
-    if (engine.hasUnseenNotice()) {
+    // 新版本首次打开或三选一更新奖励未领取时，自动展示公告栏
+    if (engine.hasUnseenNotice() || (engine.hasChoiceUpdateReward() && !engine.isCurrentRewardClaimed())) {
       setTimeout(showNoticeModal, 350);
     }
 

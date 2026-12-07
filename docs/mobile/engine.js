@@ -156,6 +156,7 @@ window.TLR_ENGINE = (function () {
       ClaimedV280WinterGift: false,
       LastClaimedUpdateRewardVersion: '',
       LastSeenNoticeVersion: '',
+      SelectedRavenSkin: '',
       MobilePatrolLastUtc: new Date().toISOString(),
       MobileTotalSteps: 0,
       PendingBoxes: [],
@@ -570,8 +571,14 @@ window.TLR_ENGINE = (function () {
       return (this.data.LastClaimedUpdateRewardVersion || '') === CAT.APP_VERSION;
     }
 
+    hasChoiceUpdateReward() {
+      const rw = CAT.CURRENT_UPDATE_REWARD;
+      return !!(rw && Array.isArray(rw.choiceIds) && rw.choiceIds.length > 0);
+    }
+
     tryClaimCurrentUpdateReward() {
       if (this.isCurrentRewardClaimed()) return null;
+      if (this.hasChoiceUpdateReward()) return null;
       const rw = CAT.CURRENT_UPDATE_REWARD;
       this.data.LastClaimedUpdateRewardVersion = CAT.APP_VERSION;
       const src = `v${CAT.APP_VERSION} 版本更新奖励`;
@@ -590,6 +597,66 @@ window.TLR_ENGINE = (function () {
       this.save();
       this.emit();
       return `🎁 已自动发放 v${CAT.APP_VERSION} 版本更新奖励：${rw.summary}！`;
+    }
+
+    claimCurrentUpdateChoiceReward(itemId) {
+      if (this.isCurrentRewardClaimed()) return { ok: false, message: '本次版本更新奖励已领取过啦！' };
+      const rw = CAT.CURRENT_UPDATE_REWARD;
+      const ids = (rw && rw.choiceIds) || [];
+      if (ids.indexOf(itemId) < 0) return { ok: false, message: '请选择有效的自选奖励！' };
+      const def = CAT.ITEM_BY_ID[itemId];
+      if (!def) return { ok: false, message: '未找到该藏品' };
+      const lv = Number(rw.choiceLevel) || 9;
+      this.data.LastClaimedUpdateRewardVersion = CAT.APP_VERSION;
+      this.data.ForgedItems.push({
+        Uid: uid(),
+        ItemId: def.id,
+        EnhanceLevel: lv,
+        ChenFreeShieldUsed: false,
+        DragonScaleShieldsUsed: 0,
+        BogeSuccessStacks: 0,
+        RegretWatchUsed: false
+      });
+      const isNew = this._recordCodexOnly(def.id);
+      this.evaluateAchievements(true);
+      this.save();
+      this.emit();
+      return { ok: true, item: def, isNew, message: `🎁 领取成功！已将【${def.name} +${lv}】存入仓库${isNew ? '（★新图鉴）' : ''}！` };
+    }
+
+    isRavenSkinUnlocked(skinId, sc) {
+      if (!skinId || skinId === 'default') return true;
+      sc = sc || this.evaluateShowcase();
+      if (skinId === 'boge') return !!sc.HasBogeSet;
+      if (skinId === 'rui') return !!sc.HasRuiSet;
+      if (skinId === 'polar') return !!(sc.HasBogeSet && sc.HasRuiSet);
+      if (skinId === 'ninja') return !!sc.HasNinjaGodSet;
+      if (skinId === 'pirate') return !!sc.HasPirateKingSet;
+      return false;
+    }
+
+    getEffectiveRavenSkin(sc) {
+      sc = sc || this.evaluateShowcase();
+      const chosen = this.data.SelectedRavenSkin || '';
+      if (chosen && this.isRavenSkinUnlocked(chosen, sc)) return chosen;
+      if (sc.HasBogeSet && sc.HasRuiSet) return 'polar';
+      if (sc.HasPirateKingSet) return 'pirate';
+      if (sc.HasNinjaGodSet) return 'ninja';
+      if (sc.HasRuiSet) return 'rui';
+      if (sc.HasBogeSet) return 'boge';
+      return 'default';
+    }
+
+    setSelectedRavenSkin(skinId) {
+      const sc = this.evaluateShowcase();
+      if (!this.isRavenSkinUnlocked(skinId, sc)) {
+        return { ok: false, message: '该渡鸦形象尚未解锁，请先在收藏室集齐对应套装！' };
+      }
+      this.data.SelectedRavenSkin = skinId || 'default';
+      const meta = (CAT.RAVEN_SKINS || []).find((x) => x.id === this.data.SelectedRavenSkin);
+      this.save();
+      this.emit();
+      return { ok: true, message: `👕 已为小渡鸦换装：【${meta ? meta.name : '经典守护渡鸦'}】！` };
     }
 
     redeemBlackVoucher(itemId) {
@@ -1734,7 +1801,7 @@ window.TLR_ENGINE = (function () {
         TotalPower: 0, NormalItemCount: 0, SetItemCount: 0, FigurineItemCount: 0,
         HasLaoBing1: false, HasLaoBing2: false, HasLaoBing3: false, HasHaoSet: false, HasChenSet: false,
         HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false, HasPengSet: false,
-        HasTarotClubSet: false, HasCasinoKingSet: false,
+        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false,
         HasPolarEasterEgg: false, Items: [], ActiveSynergyTags: []
       };
       const present = {};
@@ -1770,6 +1837,8 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'peng_set') sum.HasPengSet = true;
           else if (set.id === 'tarot_club_set') sum.HasTarotClubSet = true;
           else if (set.id === 'casino_king_set') sum.HasCasinoKingSet = true;
+          else if (set.id === 'ninja_god_set') sum.HasNinjaGodSet = true;
+          else if (set.id === 'pirate_king_set') sum.HasPirateKingSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;

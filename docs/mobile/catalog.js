@@ -1,9 +1,17 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.4 数值及 133 件藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.5 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.4";
+  const APP_VERSION = "3.0.5";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 19;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.4", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "3.0.5", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 0, bonusItemId: "", choiceIds: ["t_21","t_19","t_17"], choiceLevel: 9, summary: "【世界 +9 / 太阳 +9 / 星星 +9】三选一" };
+  const RAVEN_SKINS = [
+    { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
+    { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
+    { id: "rui", name: "黑毛绒外衣渡鸦", desc: "披上霸气蓬松黑火烈鸟羽氅的酷炫渡鸦！", unlockHint: "收藏室激活【睿套】解锁", accent: "#E0485C", uiIdx: 2 },
+    { id: "polar", name: "❄ 极寒毛绒壮汉鸦", desc: "同时激活伯格套与睿套觉醒的极寒双人共鸣终极形态！", unlockHint: "收藏室同时激活【伯格套】+【睿套】解锁", accent: "#7C66D8", uiIdx: 3 },
+    { id: "ninja", name: "🍥 忍者渡鸦", desc: "佩戴忍者护额，背后背负巨型风魔手里剑的暗夜疾风渡鸦！", unlockHint: "收藏室激活【忍者之神】套装解锁", accent: "#5C86E8", uiIdx: 7 },
+    { id: "pirate", name: "🏴‍☠️ 大海贼渡鸦", desc: "头戴传奇红带草帽、身穿路飞经典红背心与黄腰带的航海王渡鸦！", unlockHint: "收藏室激活【大海贼】套装解锁", accent: "#E84C44", uiIdx: 8 }
+  ];
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
     { tier: 1, colorName: "绿色", label: "正常", weight: 27.5, cardBg: "#EDF8EE", border: "#54A26C", badgeBg: "#D4EFDA", badgeText: "#28683E", boxBody: "#76C286", boxLid: "#5CA86E", boxRibbon: "#F6EAB2", glow: "#69BE7D", dark: false },
@@ -348,7 +356,9 @@ window.TLR_CATALOG = (function () {
     { id: "r_25", name: "三代鬼彻武士刀", rarity: 5, price: 3688, subtitle: "妖刀名刃 · 嗜血寒锋", flavor: "抛向空中依然稳稳避开手臂的传奇妖刀，刀鞘漆红鎏金，摆在展柜里压迫感直接拉满！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 6, row: 18 },
     { id: "r_26", name: "曼德尔砖", rarity: 5, price: 4588, subtitle: "三角洲神话 · 全图争夺", flavor: "散发着危险红蓝脉冲的高价值曼德尔砖，一旦扛在肩上就会成为全场焦点，破译即出绝世珍品！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 7, row: 18 },
     { id: "r_27", name: "赛伊德怀表", rarity: 5, price: 3999, subtitle: "三角洲神话 · 大坝首领", flavor: "零号大坝传奇首领赛伊德贴身珍藏的雕花金怀表，指针嘀嗒间回荡着弩箭破空的传奇战歌！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 8, row: 18 },
-    { id: "r_28", name: "尾兽玉手办灯", rarity: 5, price: 4288, subtitle: "超高密度 · 暗紫光球", flavor: "模拟九尾查克拉极致压缩的炫酷磁悬浮氛围灯，黑紫流光缓缓旋转，点亮整间渡鸦收藏室！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 9, row: 18 }
+    { id: "r_28", name: "尾兽玉手办灯", rarity: 5, price: 4288, subtitle: "超高密度 · 暗紫光球", flavor: "模拟九尾查克拉极致压缩的炫酷磁悬浮氛围灯，黑紫流光缓缓旋转，点亮整间渡鸦收藏室！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 9, row: 18 },
+    { id: "k_28", name: "佐助的发带", rarity: 6, price: 5888, subtitle: "宇智波叛忍 · 划痕护额", flavor: "深蓝长布带上镶嵌着一道深深刻痕的木叶金属护额，系上瞬间雷光流转、中二气场全开！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 10, row: 18 },
+    { id: "k_29", name: "路飞的草帽", rarity: 6, price: 5888, subtitle: "海贼王传承 · 经典红带", flavor: "香克斯亲手托付的传奇草帽本尊！历经伟大航路惊涛骇浪仍熠熠生辉，戴上它向自由启航！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 11, row: 18 }
   ];
   const V1_CODEX_IDS = ["w_01","w_02","w_03","w_04","w_05","w_06","w_07","w_08","w_09","w_10","w_11","w_12","w_13","w_14","w_15","w_16","w_17","w_18","w_19","w_20","w_21","w_22","w_23","w_24","w_25","w_26","w_27","w_28","w_29","w_30","w_31","w_32","w_33","w_34","w_35","w_36","w_37","w_38","w_39","g_01","g_02","g_03","g_04","g_05","g_06","g_07","g_08","g_09","g_10","g_11","g_12","g_13","g_14","g_15","g_16","g_17","g_18","g_19","g_20","g_21","g_22","g_23","b_01","b_02","b_03","b_04","b_05","b_06","b_07","b_08","b_09","b_10","b_11","b_12","b_13","b_14","b_15","b_16","b_17","b_18","b_19","b_20","b_21","b_22","b_23","b_24","b_25","b_26","b_27","b_28","b_29","p_01","p_02","p_03","p_04","p_05","p_06","p_07","p_08","p_09","p_10","p_11","p_12","p_13","p_14","p_15","p_16","p_17","p_18","p_19","p_20","p_21","p_22","p_23","p_24","p_25","p_26","p_27","p_28","p_29","p_30","p_31","o_01","o_02","o_03","o_04","o_05","o_06","o_07","o_08","o_09","o_10","o_11","o_12","o_13","o_14","o_15","o_16","o_17","o_18","o_19","o_20","o_21","o_22","o_23","o_24","o_25","o_26","r_01","r_02","r_03","r_04","r_05","r_06","r_07","r_08","r_09","r_10","r_11","r_12","r_13","r_14","r_15","r_16","r_17","r_18","k_01","k_02","k_03","k_04","k_05","k_06","k_07","k_08","k_09","k_10","k_11","k_12","k_13","k_14","k_15","k_16","k_17","k_18","d_01","d_02","d_03","d_04","d_05","d_06","d_07","d_08","d_09","d_10","t_00","t_01","t_02","t_03","t_04","t_05","t_06","t_07","t_08","t_09","t_10","t_11","t_12","t_13","t_14","t_15","t_16","t_17","t_18","t_19","t_20","t_21","k_19","b_30","b_31","b_32","b_33","b_34","b_35","b_36","b_37","b_38","b_39","p_32","p_33","p_34","p_35","p_36","p_37","r_19","r_20","r_21","r_22","r_23","k_20","k_21","d_11","tw_01","tw_02","tw_03","tw_04","tw_05","tw_06","tw_07","tw_08","tw_09","tw_10","tw_11","tw_12","tw_13","tw_14","tc_01","tc_02","tc_03","tc_04","tc_05","tc_06","tc_07","tc_08","tc_09","tc_10","tc_11","tc_12","tc_13","tc_14","ts_01","ts_02","ts_03","ts_04","ts_05","ts_06","ts_07","ts_08","ts_09","ts_10","ts_11","ts_12","ts_13","ts_14","tp_01","tp_02","tp_03","tp_04","tp_05","tp_06","tp_07","tp_08","tp_09","tp_10","tp_11","tp_12","tp_13","tp_14"];
   const CASINO_EXCLUSIVE_IDS = ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"];
@@ -384,7 +394,9 @@ window.TLR_CATALOG = (function () {
     { id: "cabbage_set", name: "秘境奇珍 · 卷心菜套装", mult: 3.5, itemIds: ["d_07","o_14","k_08","r_12","g_11","b_19","p_19","w_18"], bonus: "3.5x 战力 · 礼盒变为可爱卷心菜外观与专属提醒，锻造成功率永久 +5%", npc: null, lore: "集齐八阶神圣卷心菜血脉，唤醒渡鸦最爱的田园奇迹", aura: "#58BA6C" },
     { id: "gold_set", name: "殿堂秘宝 · 黄金套", mult: 2.8, itemIds: ["o_18","o_19","o_20","o_21","o_22"], bonus: "2.8x 战力 · 售卖物品多获 15% 仿真币，金色礼盒掉率提升，收藏室金碧辉煌！", npc: null, lore: "五件足金传世珍宝齐聚，点亮金碧辉煌的皇家渡鸦殿堂", aura: "#F4BC2C" },
     { id: "tarot_club_set", name: "秘境圣殿 · 塔罗会", mult: 5, itemIds: ["t_00","t_01","t_02","t_03","t_04","t_05","t_06","t_07","t_08","t_09","t_10","t_11","t_12","t_13","t_14","t_15","t_16","t_17","t_18","t_19","t_20","t_21","tw_01","tw_02","tw_03","tw_04","tw_05","tw_06","tw_07","tw_08","tw_09","tw_10","tw_11","tw_12","tw_13","tw_14","tc_01","tc_02","tc_03","tc_04","tc_05","tc_06","tc_07","tc_08","tc_09","tc_10","tc_11","tc_12","tc_13","tc_14","ts_01","ts_02","ts_03","ts_04","ts_05","ts_06","ts_07","ts_08","ts_09","ts_10","ts_11","ts_12","ts_13","ts_14","tp_01","tp_02","tp_03","tp_04","tp_05","tp_06","tp_07","tp_08","tp_09","tp_10","tp_11","tp_12","tp_13","tp_14"], bonus: "5.0x 至尊仿真战力 · 灰雾之上星辉笼罩！命运占卜全面升华！", npc: null, lore: "集齐 22 张大阿卡那与 56 张小阿卡那共 78 张完整塔罗牌，在灰雾之上召开永恒塔罗会！", aura: "#B658E8" },
-    { id: "casino_king_set", name: "暗夜赌城 · 赌场之王", mult: 4.4, itemIds: ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"], bonus: "4.4x 至尊战力 · 赌场筹码收益额外 +15%，橱窗每 3 次刷新必出赌场限定物品！", npc: "../assets/npc_hippo.jpg", lore: "集齐河马、秃鹫、响尾蛇、白鸽的全部 9 件赌场限定传奇秘宝，加冕暗夜赌城唯一君主！", aura: "#DAA834" }
+    { id: "casino_king_set", name: "暗夜赌城 · 赌场之王", mult: 4.4, itemIds: ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"], bonus: "4.4x 至尊战力 · 赌场筹码收益额外 +15%，橱窗每 3 次刷新必出赌场限定物品！", npc: "../assets/npc_hippo.jpg", lore: "集齐河马、秃鹫、响尾蛇、白鸽的全部 9 件赌场限定传奇秘宝，加冕暗夜赌城唯一君主！", aura: "#DAA834" },
+    { id: "ninja_god_set", name: "忍界传奇 · 忍者之神", mult: 2, itemIds: ["p_38","p_39","p_40","p_47","o_29","r_24","r_28","k_28"], bonus: "2.0x 战力 · 激活【忍者渡鸦】专属形象（佩戴忍者护额 + 背后巨型风魔手里剑），点击小渡鸦随时换装！", npc: null, lore: "集齐全部 8 件火影忍者传奇信物（含佐助的发带、写轮眼、尾兽玉等），觉醒忍界之神查克拉！", aura: "#5C86E8" },
+    { id: "pirate_king_set", name: "伟大航路 · 大海贼", mult: 2, itemIds: ["p_41","p_42","p_43","o_27","o_28","o_32","r_25","k_29"], bonus: "2.0x 战力 · 激活【大海贼渡鸦】专属形象（佩戴草帽 + 身穿路飞经典装扮），点击小渡鸦随时换装！", npc: null, lore: "集齐全部 8 件海贼王传奇珍宝（含路飞的草帽、黄金梅利号、橡胶果实、三代鬼彻等），驶向拉夫德鲁！", aura: "#E84C44" }
   ];
   const ITEM_BY_ID = {};
   const ITEMS_BY_RARITY = [[],[],[],[],[],[],[],[]];
@@ -412,8 +424,20 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
-      version: "v3.0.4",
+      version: "v3.0.5",
       date: "最新小更新",
+      title: "渡鸦自选换装 · 忍者之神 & 大海贼套装 · 塔罗+9三选一",
+      reward: "【世界 +9 / 太阳 +9 / 星星 +9】塔罗秘宝三选一",
+      items: [
+        "新增 2 件粉色·限定藏品：「路飞的草帽」（5,888币）与「佐助的发带」（5,888币）！",
+        "渡鸦形象自选换装上线：点击小渡鸦即可弹出形象衣橱，在已激活的全部形象中自由换装！",
+        "新增套装【忍界传奇 · 忍者之神】（全 8 件火影物品）：2.0x 战力，激活【忍者渡鸦】形象（忍者护额 + 背后大手里剑）！",
+        "新增套装【伟大航路 · 大海贼】（全 8 件海贼王物品）：2.0x 战力，激活【大海贼渡鸦】形象（草帽 + 路飞经典装扮）！"
+      ]
+    },
+    {
+      version: "v3.0.4",
+      date: "历史更新",
       title: "炸金花三档牌局 · 左轮开枪动画 · 21点新策略",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [
@@ -573,5 +597,5 @@ window.TLR_CATALOG = (function () {
       ]
     }
   ];
-  return { APP_VERSION, SHEET_COLS, SHEET_ROWS, CURRENT_UPDATE_REWARD, RARITIES, ITEMS, V1_CODEX_IDS, CASINO_EXCLUSIVE_IDS, DAILY_QUESTS, ROLE_SETS, ITEM_BY_ID, ITEMS_BY_RARITY, TAROT_IDS, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ANNOUNCEMENTS };
+  return { APP_VERSION, SHEET_COLS, SHEET_ROWS, CURRENT_UPDATE_REWARD, RAVEN_SKINS, RARITIES, ITEMS, V1_CODEX_IDS, CASINO_EXCLUSIVE_IDS, DAILY_QUESTS, ROLE_SETS, ITEM_BY_ID, ITEMS_BY_RARITY, TAROT_IDS, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ANNOUNCEMENTS };
 })();
