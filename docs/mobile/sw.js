@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tlr-mobile-v3.0.6';
+const CACHE_NAME = 'tlr-mobile-v3.0.7';
 const ASSETS = [
   './',
   './index.html',

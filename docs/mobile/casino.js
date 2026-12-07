@@ -10,6 +10,7 @@
   const CASHOUT_TAX_RATE = 0.10;
   const MAX_SHOP_REFRESH = 5;
   const EXQ_PRICES = { 5: 15000, 6: 25000, 7: 50000 };
+  const EXQ_DAILY_LIMITS = { 5: 5, 6: 2, 7: 1 };
   const ZJH_TIERS = [
     { name: '初级局', ante: 1000, cap: 7000, step: 500, maxUnit: 2000 },
     { name: '中级局', ante: 2000, cap: 18000, step: 1000, maxUnit: 4500 },
@@ -378,14 +379,41 @@
     return { item: picked, isNew, wasUnowned: unowned.length > 0 };
   };
 
-  Proto.buyExquisiteBox = function (rarity) {
+  Proto._ensureExquisiteDaily = function () {
     const c = this._ensureCasino();
+    const tk = todayKey();
+    if (c.ExquisiteDateKey !== tk) {
+      c.ExquisiteDateKey = tk;
+      c.ExquisiteRedBoughtToday = 0;
+      c.ExquisitePinkBoughtToday = 0;
+      c.ExquisiteBlackBoughtToday = 0;
+    }
+    return c;
+  };
+  Proto.getExquisiteBoughtToday = function (rarity) {
+    const c = this._ensureExquisiteDaily();
+    if (rarity === 5) return c.ExquisiteRedBoughtToday || 0;
+    if (rarity === 6) return c.ExquisitePinkBoughtToday || 0;
+    if (rarity === 7) return c.ExquisiteBlackBoughtToday || 0;
+    return 0;
+  };
+  Proto.buyExquisiteBox = function (rarity) {
+    const c = this._ensureExquisiteDaily();
     const price = EXQ_PRICES[rarity];
-    if (!c.InSession || !price) return { ok: false, message: '无法兑换' };
+    const limit = EXQ_DAILY_LIMITS[rarity] || 0;
+    if (!c.InSession || !price || !limit) return { ok: false, message: '无法兑换' };
+    const bought = this.getExquisiteBoughtToday(rarity);
+    if (bought >= limit) {
+      const cname = rarity === 5 ? '红色' : (rarity === 6 ? '粉色' : '黑色');
+      return { ok: false, message: `精致${cname}礼盒今日已达兑换上限（${limit}/${limit}），明天 00:00 重置！` };
+    }
     const wonAvail = Math.max(0, Math.min(c.WonChips || 0, c.Chips || 0));
     if (wonAvail < price) return { ok: false, message: `精致礼盒仅限使用【赢来的筹码】兑换！需 ${price.toLocaleString()}（当前仅 ${wonAvail.toLocaleString()}，本金筹码不可兑换）` };
     c.Chips -= price;
     c.WonChips = Math.max(0, wonAvail - price);
+    if (rarity === 5) c.ExquisiteRedBoughtToday = (c.ExquisiteRedBoughtToday || 0) + 1;
+    else if (rarity === 6) c.ExquisitePinkBoughtToday = (c.ExquisitePinkBoughtToday || 0) + 1;
+    else if (rarity === 7) c.ExquisiteBlackBoughtToday = (c.ExquisiteBlackBoughtToday || 0) + 1;
     const r = this._grantExquisiteUnowned(rarity);
     this.save(); this.emit();
     return { ok: true, item: r.item, isNew: r.isNew, message: `🎁 精致礼盒开启！获得「${r.item.name}」${r.wasUnowned ? ' ★100%必新' : ''}` };
@@ -1224,11 +1252,15 @@
           </div>
         </div>
         <div class="card" style="background:#261320;border:1.8px solid #E4B244;color:#FFF0D6;">
-          <div style="font-size:13px;font-weight:900;color:#FFE286;margin-bottom:6px;">🎁 精致礼盒（100% 必出未拥有 · 含赌场限定）</div>
+          <div style="font-size:13px;font-weight:900;color:#FFE286;margin-bottom:6px;">🎁 精致礼盒（100% 必出未拥有 · 每日限购 红5/粉2/黑1）</div>
           <div style="display:flex;flex-direction:column;gap:7px;">
-            <button class="btn btn-sm cas-exq" data-r="5" style="background:#A8242C;color:#fff;border-color:#F4B662;">🟥 精致红色礼盒 · 15,000 筹码（必新神话）</button>
-            <button class="btn btn-sm cas-exq" data-r="6" style="background:#B83276;color:#fff;border-color:#FFD2E8;">🩷 精致粉色礼盒 · 25,000 筹码（必新限定）</button>
-            <button class="btn btn-sm cas-exq" data-r="7" style="background:#1F1B28;color:#FFE286;border-color:#F2C45A;">⬛ 精致黑色礼盒 · 50,000 筹码（必新遗留）</button>
+            ${(() => {
+              const rB = engine.getExquisiteBoughtToday(5), pB = engine.getExquisiteBoughtToday(6), bB = engine.getExquisiteBoughtToday(7);
+              return `
+                <button class="btn btn-sm cas-exq" data-r="5" style="background:${rB >= 5 ? '#483842' : '#A8242C'};color:#fff;border-color:#F4B662;" ${rB >= 5 ? 'disabled' : ''}>🟥 精致红色礼盒 · 15,000 筹码（今日 ${rB}/5）</button>
+                <button class="btn btn-sm cas-exq" data-r="6" style="background:${pB >= 2 ? '#483842' : '#B83276'};color:#fff;border-color:#FFD2E8;" ${pB >= 2 ? 'disabled' : ''}>🩷 精致粉色礼盒 · 25,000 筹码（今日 ${pB}/2）</button>
+                <button class="btn btn-sm cas-exq" data-r="7" style="background:${bB >= 1 ? '#483842' : '#1F1B28'};color:#FFE286;border-color:#F2C45A;" ${bB >= 1 ? 'disabled' : ''}>⬛ 精致黑色礼盒 · 50,000 筹码（今日 ${bB}/1）</button>`;
+            })()}
           </div>
         </div>`;
     } else {
