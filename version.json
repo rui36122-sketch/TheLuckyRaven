@@ -1,5 +1,5 @@
 {
-  "version": "3.0.4",
-  "notes": "1. 炸金花分3档牌局封顶：初级1000/7000、中级2000/18000、VIP豪赌5000/36000，告别两轮封顶！2. 恶魔左轮实装《骗子酒馆》风开枪动画与震撼枪声，支持逐枪旋转瞄准/后坐火光/受击震屏！3. 21点新增渡鸦窥牌(300筹码偷看下张区间)、A牌买保险(赔2:1)、实时爆牌风险%及2~3张战术加倍！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.4/TheLuckyRaven_Update.zip"
+  "version": "3.0.5",
+  "notes": "1. 新增粉色物品「路飞的草帽」「佐助的发带」(5888币)！2. 渡鸦形象自选换装上线：点击小渡鸦弹出衣橱，在已激活形象中任选切换！3. 新增套装【忍者之神】(全火影2x战力+忍者渡鸦)与【大海贼】(全海贼王2x战力+大海贼渡鸦)！4. 特别更新奖励：【世界+9 / 太阳+9 / 星星+9】三选一！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.5/TheLuckyRaven_Update.zip"
 }
