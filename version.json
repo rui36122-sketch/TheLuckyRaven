@@ -1,5 +1,5 @@
 {
-  "version": "3.0.7",
-  "notes": "1. 新增32件神奇宝贝(宝可梦)IP藏品(图鉴372件)：含2黑遗留(大师球/阿尔宙斯石板)、7粉限定(冠军帽/十万伏特发箍/裂空座宝珠/闪光伊布手办等)、10红神话与13件金紫蓝经典珍品！2. 赌场暗市精致礼盒新增每日限购：黑色每日限1个、粉色每日限2个、红色每日限5个(每日00:00重置)！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.7/TheLuckyRaven_Update.zip"
+  "version": "3.0.8",
+  "notes": "紧急热修：收藏室套装展柜扩容至 300 格（手办展柜扩容至 36 格），彻底解决全部 15 大套装组件总数(172件)超出旧 160 格上限导致提示套装展柜已满的问题！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.8/TheLuckyRaven_Update.zip"
 }
