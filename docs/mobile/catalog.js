@@ -1,16 +1,17 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.5 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.6 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.5";
+  const APP_VERSION = "3.0.6";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 19;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.5", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 0, bonusItemId: "", choiceIds: ["t_21","t_19","t_17"], choiceLevel: 9, summary: "【世界 +9 / 太阳 +9 / 星星 +9】三选一" };
+  const CURRENT_UPDATE_REWARD = { version: "3.0.6", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
     { id: "rui", name: "黑毛绒外衣渡鸦", desc: "披上霸气蓬松黑火烈鸟羽氅的酷炫渡鸦！", unlockHint: "收藏室激活【睿套】解锁", accent: "#E0485C", uiIdx: 2 },
     { id: "polar", name: "❄ 极寒毛绒壮汉鸦", desc: "同时激活伯格套与睿套觉醒的极寒双人共鸣终极形态！", unlockHint: "收藏室同时激活【伯格套】+【睿套】解锁", accent: "#7C66D8", uiIdx: 3 },
-    { id: "ninja", name: "🍥 忍者渡鸦", desc: "佩戴忍者护额，背后背负巨型风魔手里剑的暗夜疾风渡鸦！", unlockHint: "收藏室激活【忍者之神】套装解锁", accent: "#5C86E8", uiIdx: 7 },
-    { id: "pirate", name: "🏴‍☠️ 大海贼渡鸦", desc: "头戴传奇红带草帽、身穿路飞经典红背心与黄腰带的航海王渡鸦！", unlockHint: "收藏室激活【大海贼】套装解锁", accent: "#E84C44", uiIdx: 8 }
+    { id: "ninja", name: "🍥 忍者渡鸦", desc: "佩戴忍者护额，背后背负巨型风魔手里剑的暗夜疾风渡鸦！（与海贼/三角洲外观互斥）", unlockHint: "收藏室激活【忍者之神】套装解锁", accent: "#5C86E8", uiIdx: 7 },
+    { id: "pirate", name: "🏴‍☠️ 大海贼渡鸦", desc: "头戴传奇红带草帽、身穿路飞经典红背心与黄腰带的航海王渡鸦！（与火影/三角洲外观互斥）", unlockHint: "收藏室激活【大海贼】套装解锁", accent: "#E84C44", uiIdx: 8 },
+    { id: "delta", name: "🪖 特里克渡鸦", desc: "穿上迷你可爱特里克战术头盔、夜视护目镜与胸挂背心的特战渡鸦！（与火影/海贼外观互斥）", unlockHint: "收藏室激活【先打懦夫后打药】套装解锁", accent: "#3E946C", uiIdx: 9 }
   ];
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
@@ -358,7 +359,11 @@ window.TLR_CATALOG = (function () {
     { id: "r_27", name: "赛伊德怀表", rarity: 5, price: 3999, subtitle: "三角洲神话 · 大坝首领", flavor: "零号大坝传奇首领赛伊德贴身珍藏的雕花金怀表，指针嘀嗒间回荡着弩箭破空的传奇战歌！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 8, row: 18 },
     { id: "r_28", name: "尾兽玉手办灯", rarity: 5, price: 4288, subtitle: "超高密度 · 暗紫光球", flavor: "模拟九尾查克拉极致压缩的炫酷磁悬浮氛围灯，黑紫流光缓缓旋转，点亮整间渡鸦收藏室！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 9, row: 18 },
     { id: "k_28", name: "佐助的发带", rarity: 6, price: 5888, subtitle: "宇智波叛忍 · 划痕护额", flavor: "深蓝长布带上镶嵌着一道深深刻痕的木叶金属护额，系上瞬间雷光流转、中二气场全开！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 10, row: 18 },
-    { id: "k_29", name: "路飞的草帽", rarity: 6, price: 5888, subtitle: "海贼王传承 · 经典红带", flavor: "香克斯亲手托付的传奇草帽本尊！历经伟大航路惊涛骇浪仍熠熠生辉，戴上它向自由启航！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 11, row: 18 }
+    { id: "k_29", name: "路飞的草帽", rarity: 6, price: 5888, subtitle: "海贼王传承 · 经典红带", flavor: "香克斯亲手托付的传奇草帽本尊！历经伟大航路惊涛骇浪仍熠熠生辉，戴上它向自由启航！", theme: "动漫", excludeDrops: false, casinoExclusive: false, col: 11, row: 18 },
+    { id: "k_30", name: "宸的探测箭", rarity: 6, price: 5888, subtitle: "三角洲限定 · 声呐透视", flavor: "阿宸特制荧光蓝声呐探测箭矢，一箭射出整栋行政楼里的藏品与老六瞬间无所遁形！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 12, row: 18 },
+    { id: "k_31", name: "皓的C4", rarity: 6, price: 5888, subtitle: "三角洲限定 · 派对爆破", flavor: "阿皓贴满霓虹贴纸的遥控定时 C4 炸药包，嘀嘀嘀倒计时响起时请全体自觉退后十米！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 13, row: 18 },
+    { id: "k_32", name: "睿的黑色烟雾弹", rarity: 6, price: 5888, subtitle: "三角洲限定 · 黑羽掩护", flavor: "阿睿专属黑金战术烟雾弹，拉环瞬间翻涌漆黑羽毛般浓烟，掩护撤离深藏功与名！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 14, row: 18 },
+    { id: "d_13", name: "绝密入场券", rarity: 7, price: 18888, subtitle: "三角洲遗留 · 绝密行动", flavor: "黑金压纹配绝密机密红章的最高权限通行证，手握此券直通绝密战局，满地大红任你搜刮！", theme: "战术", excludeDrops: false, casinoExclusive: false, col: 15, row: 18 }
   ];
   const V1_CODEX_IDS = ["w_01","w_02","w_03","w_04","w_05","w_06","w_07","w_08","w_09","w_10","w_11","w_12","w_13","w_14","w_15","w_16","w_17","w_18","w_19","w_20","w_21","w_22","w_23","w_24","w_25","w_26","w_27","w_28","w_29","w_30","w_31","w_32","w_33","w_34","w_35","w_36","w_37","w_38","w_39","g_01","g_02","g_03","g_04","g_05","g_06","g_07","g_08","g_09","g_10","g_11","g_12","g_13","g_14","g_15","g_16","g_17","g_18","g_19","g_20","g_21","g_22","g_23","b_01","b_02","b_03","b_04","b_05","b_06","b_07","b_08","b_09","b_10","b_11","b_12","b_13","b_14","b_15","b_16","b_17","b_18","b_19","b_20","b_21","b_22","b_23","b_24","b_25","b_26","b_27","b_28","b_29","p_01","p_02","p_03","p_04","p_05","p_06","p_07","p_08","p_09","p_10","p_11","p_12","p_13","p_14","p_15","p_16","p_17","p_18","p_19","p_20","p_21","p_22","p_23","p_24","p_25","p_26","p_27","p_28","p_29","p_30","p_31","o_01","o_02","o_03","o_04","o_05","o_06","o_07","o_08","o_09","o_10","o_11","o_12","o_13","o_14","o_15","o_16","o_17","o_18","o_19","o_20","o_21","o_22","o_23","o_24","o_25","o_26","r_01","r_02","r_03","r_04","r_05","r_06","r_07","r_08","r_09","r_10","r_11","r_12","r_13","r_14","r_15","r_16","r_17","r_18","k_01","k_02","k_03","k_04","k_05","k_06","k_07","k_08","k_09","k_10","k_11","k_12","k_13","k_14","k_15","k_16","k_17","k_18","d_01","d_02","d_03","d_04","d_05","d_06","d_07","d_08","d_09","d_10","t_00","t_01","t_02","t_03","t_04","t_05","t_06","t_07","t_08","t_09","t_10","t_11","t_12","t_13","t_14","t_15","t_16","t_17","t_18","t_19","t_20","t_21","k_19","b_30","b_31","b_32","b_33","b_34","b_35","b_36","b_37","b_38","b_39","p_32","p_33","p_34","p_35","p_36","p_37","r_19","r_20","r_21","r_22","r_23","k_20","k_21","d_11","tw_01","tw_02","tw_03","tw_04","tw_05","tw_06","tw_07","tw_08","tw_09","tw_10","tw_11","tw_12","tw_13","tw_14","tc_01","tc_02","tc_03","tc_04","tc_05","tc_06","tc_07","tc_08","tc_09","tc_10","tc_11","tc_12","tc_13","tc_14","ts_01","ts_02","ts_03","ts_04","ts_05","ts_06","ts_07","ts_08","ts_09","ts_10","ts_11","ts_12","ts_13","ts_14","tp_01","tp_02","tp_03","tp_04","tp_05","tp_06","tp_07","tp_08","tp_09","tp_10","tp_11","tp_12","tp_13","tp_14"];
   const CASINO_EXCLUSIVE_IDS = ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"];
@@ -396,7 +401,8 @@ window.TLR_CATALOG = (function () {
     { id: "tarot_club_set", name: "秘境圣殿 · 塔罗会", mult: 5, itemIds: ["t_00","t_01","t_02","t_03","t_04","t_05","t_06","t_07","t_08","t_09","t_10","t_11","t_12","t_13","t_14","t_15","t_16","t_17","t_18","t_19","t_20","t_21","tw_01","tw_02","tw_03","tw_04","tw_05","tw_06","tw_07","tw_08","tw_09","tw_10","tw_11","tw_12","tw_13","tw_14","tc_01","tc_02","tc_03","tc_04","tc_05","tc_06","tc_07","tc_08","tc_09","tc_10","tc_11","tc_12","tc_13","tc_14","ts_01","ts_02","ts_03","ts_04","ts_05","ts_06","ts_07","ts_08","ts_09","ts_10","ts_11","ts_12","ts_13","ts_14","tp_01","tp_02","tp_03","tp_04","tp_05","tp_06","tp_07","tp_08","tp_09","tp_10","tp_11","tp_12","tp_13","tp_14"], bonus: "5.0x 至尊仿真战力 · 灰雾之上星辉笼罩！命运占卜全面升华！", npc: null, lore: "集齐 22 张大阿卡那与 56 张小阿卡那共 78 张完整塔罗牌，在灰雾之上召开永恒塔罗会！", aura: "#B658E8" },
     { id: "casino_king_set", name: "暗夜赌城 · 赌场之王", mult: 4.4, itemIds: ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"], bonus: "4.4x 至尊战力 · 赌场筹码收益额外 +15%，橱窗每 3 次刷新必出赌场限定物品！", npc: "../assets/npc_hippo.jpg", lore: "集齐河马、秃鹫、响尾蛇、白鸽的全部 9 件赌场限定传奇秘宝，加冕暗夜赌城唯一君主！", aura: "#DAA834" },
     { id: "ninja_god_set", name: "忍界传奇 · 忍者之神", mult: 2, itemIds: ["p_38","p_39","p_40","p_47","o_29","r_24","r_28","k_28"], bonus: "2.0x 战力 · 激活【忍者渡鸦】专属形象（佩戴忍者护额 + 背后巨型风魔手里剑），点击小渡鸦随时换装！", npc: null, lore: "集齐全部 8 件火影忍者传奇信物（含佐助的发带、写轮眼、尾兽玉等），觉醒忍界之神查克拉！", aura: "#5C86E8" },
-    { id: "pirate_king_set", name: "伟大航路 · 大海贼", mult: 2, itemIds: ["p_41","p_42","p_43","o_27","o_28","o_32","r_25","k_29"], bonus: "2.0x 战力 · 激活【大海贼渡鸦】专属形象（佩戴草帽 + 身穿路飞经典装扮），点击小渡鸦随时换装！", npc: null, lore: "集齐全部 8 件海贼王传奇珍宝（含路飞的草帽、黄金梅利号、橡胶果实、三代鬼彻等），驶向拉夫德鲁！", aura: "#E84C44" }
+    { id: "pirate_king_set", name: "伟大航路 · 大海贼", mult: 2, itemIds: ["p_41","p_42","p_43","o_27","o_28","o_32","r_25","k_29"], bonus: "2.0x 战力 · 激活【大海贼渡鸦】专属形象（佩戴草帽 + 身穿路飞经典装扮，与火影/三角洲外观互斥）！", npc: null, lore: "集齐全部 8 件海贼王传奇珍宝（含路飞的草帽、黄金梅利号、橡胶果实、三代鬼彻等），驶向拉夫德鲁！", aura: "#E84C44" },
+    { id: "delta_ops_set", name: "三角洲行动 · 先打懦夫后打药", mult: 2, itemIds: ["p_44","p_45","p_46","o_30","o_31","r_26","r_27","d_12","k_30","k_31","k_32","d_13"], bonus: "2.0x 战力 · 激活【特里克渡鸦】专属外观（迷你可爱特里克战术套装，与火影/海贼外观互斥），点击小渡鸦换装！", npc: null, lore: "集齐全部 12 件三角洲行动传奇装备（含宸的探测箭、皓的C4、睿的黑烟、绝密入场券、曼德尔砖等），全图撤离！", aura: "#389870" }
   ];
   const ITEM_BY_ID = {};
   const ITEMS_BY_RARITY = [[],[],[],[],[],[],[],[]];
@@ -414,18 +420,32 @@ window.TLR_CATALOG = (function () {
     { id: "ach_raven_king_1", name: "渡鸦王 1.0", versionTag: "1.0", badge: "♔", condition: "解锁殿堂中其余全部 1.0 版本至尊成就（暂未下线，满足原条件仍可解锁）。", lockedHint: "唯有摘下 1.0 时代所有星辉勋章的传奇收藏家，方能听见万羽齐鸣、加冕为这片秘境唯一的王者！", lore: "万羽朝拜，星辉加冕！你已登临荣耀之巅，成为当之无愧的「渡鸦王 1.0」！", musicStyle: "RavenKingCoronation", color: "#FFD660", glow: "#FFF0AC" },
     { id: "ach_codex_2", name: "渡鸦收集大师 2.0", versionTag: "2.0", badge: "❖", condition: "在 2.0 大更新中集齐全部 334 件图鉴藏品（含赌场限定、新手办与动漫/战术致敬藏品）。", lockedHint: "从荒野赌城到伟大航路，从木叶村口到零号大坝——世间三百三十四件奇珍，终将尽归你的博物殿堂！", lore: "三百三十四件旷世藏品全数点亮！你是真正横跨星海与赌城的「渡鸦收集大师 2.0」！", musicStyle: "SymphonicFanfare", color: "#FFC44A", glow: "#FFE88A" },
     { id: "ach_sets_2", name: "今日满勤！2.0", versionTag: "2.0", badge: "✪", condition: "在收藏室同时集齐并激活 2.0 时代全部 12 大专有套装（含老冰套 3.0、塔罗会与赌场之王）。", lockedHint: "十二座传奇展台同时亮起金色光芒——老冰三部曲、灰雾塔罗会与暗夜赌王无一缺席！", lore: "十二大专有套装全员闪耀！渡鸦收藏室迎来了史上最辉煌的 2.0 满勤盛况！", musicStyle: "HeroicMarch", color: "#48E098", glow: "#92FAC6" },
-    { id: "ach_gamble_god", name: "赌神", versionTag: "2.0", badge: "♠", condition: "在渡鸦大赌场单次入场不退场的前提下，于任意游戏达成 5 连胜（额外赠 1 件未拥有稀有藏品）。", lockedHint: "连赢五把绝非运气——在四大老千庄家的重压铁律之下，唯有一气呵成的真正赌神能令全场鸦雀无声！", lore: "暗夜赌城五战五捷！河马惊掉金牙、白鸽收起假笑，今晚的传奇名号只属于你——「赌神」！", musicStyle: "RoyalGoldenChime", color: "#EC4C62", glow: "#FF98A8" },
-    { id: "ach_west_ranger", name: "西部游侠", versionTag: "2.0", badge: "❂", condition: "在渡鸦大赌场中，将贪婪的河马、暴脾气秃鹫、嫉妒的响尾蛇与阴险的白鸽全部各战胜 6 次。", lockedHint: "赌桌、转轮、暗牌与骰盅——四位恶名昭彰的庄家各有绝技，用六倍的胜利彻底征服这片狂野西部！", lore: "四位庄家悉数臣服！鎏金西部星徽已别上你的胸襟，渡鸦大赌场因「西部游侠」之名而震颤！", musicStyle: "CosmicLaunchAnthem", color: "#E89238", glow: "#FFCC76" },
-    { id: "ach_casino_king", name: "赌场之王", versionTag: "2.0", badge: "♦", condition: "在收藏室集齐并激活「暗夜赌城 · 赌场之王」全部 9 件赌场限定藏品。", lockedHint: "扳指、金牙、左轮、黑桃A、灌铅骰与西部星徽……把四位庄家的镇桌之宝统统收进你的展柜吧！", lore: "九件暗夜赌城秘宝尽数归位！从今往后，这间赌场的规则由你书写！", musicStyle: "GrandOverture", color: "#DAA834", glow: "#FFE080" },
-    { id: "ach_laobing_trilogy", name: "老冰三部曲", versionTag: "2.0", badge: "冰", condition: "在收藏室同时集齐并激活「老冰套 1.0」、「老冰套 2.0」与「老冰套 3.0」。", lockedHint: "从笔记本、防火外衣到破损方向盘与香辣豆汁——见证渡鸦工坊头号传奇人物的三段完全体进化！", lore: "老冰 1.0、2.0、3.0 三套齐鸣！工坊里回荡着香辣豆汁与狂飙引擎的交响乐！", musicStyle: "GroupMeetingAnthem", color: "#62C6F8", glow: "#AEE8FF" },
-    { id: "ach_raven_king_2", name: "渡鸦王 2.0", versionTag: "2.0", badge: "♕", condition: "解锁殿堂中其余全部 6 项 2.0 时代至尊成就。", lockedHint: "唯有同时征服博物图鉴、十二传奇套装与暗夜大赌场的绝世王者，方能加冕「渡鸦王 2.0」！", lore: "群星礼赞，暗夜加冕！你已登顶 2.0 时代至高王座，成就永恒传奇「渡鸦王 2.0」！", musicStyle: "RavenKingCoronation", color: "#FFC44E", glow: "#FFECA4" }
+    { id: "ach_gamble_god", name: "赌神", versionTag: "2.0", badge: "♠", condition: "在渡鸦大赌场单次入场不退场的前提下，于任意游戏达成 5 连胜（额外赠 1 件未拥有稀有藏品）。", lockedHint: "连赢五把绝非运气——在四大老千庄家的重压铁律之下，唯有一气呵成的真正赌神能令全场鸦雀无声！", lore: "暗夜赌城五战五捷！河马惊掉金牙、白鸽收起假笑，今晚的传奇名号只属于你——「赌神」！", musicStyle: "GamblingGodTheme", color: "#EC4C62", glow: "#FF98A8" },
+    { id: "ach_west_ranger", name: "西部游侠", versionTag: "2.0", badge: "❂", condition: "在渡鸦大赌场中，将贪婪的河马、暴脾气秃鹫、嫉妒的响尾蛇与阴险的白鸽全部各战胜 6 次。", lockedHint: "赌桌、转轮、暗牌与骰盅——四位恶名昭彰的庄家各有绝技，用六倍的胜利彻底征服这片狂野西部！", lore: "四位庄家悉数臣服！鎏金西部星徽已别上你的胸襟，渡鸦大赌场因「西部游侠」之名而震颤！", musicStyle: "WesternRangerTheme", color: "#E89238", glow: "#FFCC76" },
+    { id: "ach_casino_king", name: "赌场之王", versionTag: "2.0", badge: "♦", condition: "在收藏室集齐并激活「暗夜赌城 · 赌场之王」全部 9 件赌场限定藏品。", lockedHint: "扳指、金牙、左轮、黑桃A、灌铅骰与西部星徽……把四位庄家的镇桌之宝统统收进你的展柜吧！", lore: "九件暗夜赌城秘宝尽数归位！从今往后，这间赌场的规则由你书写！", musicStyle: "CasinoKingTheme", color: "#DAA834", glow: "#FFE080" },
+    { id: "ach_laobing_trilogy", name: "老冰三部曲", versionTag: "2.0", badge: "冰", condition: "在收藏室同时集齐并激活「老冰套 1.0」、「老冰套 2.0」与「老冰套 3.0」。", lockedHint: "从笔记本、防火外衣到破损方向盘与香辣豆汁——见证渡鸦工坊头号传奇人物的三段完全体进化！", lore: "老冰 1.0、2.0、3.0 三套齐鸣！工坊里回荡着香辣豆汁与狂飙引擎的交响乐！", musicStyle: "LaobingTrilogyTheme", color: "#62C6F8", glow: "#AEE8FF" },
+    { id: "ach_anime_trio", name: "略有涉猎", versionTag: "2.0", badge: "涉", condition: "在收藏室同时集齐并激活「忍者之神」、「大海贼」与「先打懦夫后打药」三大跨界套装。", lockedHint: "木叶的护额、伟大航路的草帽、零号大坝的撤离烟雾……三大传奇次元在展柜中齐聚之时，全能收藏家觉醒！", lore: "火影、海贼、三角洲我都略有涉猎！★ 特殊效果：自由展柜永久扩充至 60 格，相同物品三合一合成成功率 +6.66%！", musicStyle: "AnimeTrioTheme", color: "#48B898", glow: "#94F2D4" },
+    { id: "ach_raven_king_2", name: "渡鸦王 2.0", versionTag: "2.0", badge: "♕", condition: "解锁殿堂中其余全部 2.0 时代至尊成就。", lockedHint: "唯有同时征服博物图鉴、传奇套装、暗夜大赌场与跨界次元的绝世王者，方能加冕「渡鸦王 2.0」！", lore: "群星礼赞，暗夜加冕！你已登顶 2.0 时代至高王座，成就永恒传奇「渡鸦王 2.0」！", musicStyle: "RavenKingCoronation", color: "#FFC44E", glow: "#FFECA4" }
   ];
   const ACHIEVEMENT_BY_ID = {};
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
-      version: "v3.0.5",
+      version: "v3.0.6",
       date: "最新小更新",
+      title: "三角洲新藏品 & 特里克渡鸦 · 展柜防重扩容 · 略有涉猎 & 专属BGM",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "新增 4 件三角洲行动藏品（图鉴 340 件）：粉色限定「宸的探测箭」「皓的C4」「睿的黑色烟雾弹」（5,888币），黑色遗留「绝密入场券」（18,888币）！",
+        "套装展柜同款物品限放 1 件（老存档多余同款自动退还仓库，可自由再放自由展柜）；自由展柜基础容量扩充至 42 格！",
+        "新增套装【先打懦夫后打药】（全 12 件三角洲物品）：2.0x 战力，激活【🪖 特里克渡鸦】迷你可爱战术套装（火影/海贼/三角洲外观互斥单穿）！",
+        "新增成就【略有涉猎】（同时激活忍者之神 + 大海贼 + 先打懦夫后打药）：解锁后自由展柜永久扩至 60 格，且相同物品三合一合成成功率 +6.66%！",
+        "成就专属 BGM 全面重编升级：赌场之王爵士大乐队、西部游侠口哨拨弦、塔罗会空灵圣殿竖琴、赌神霸气出场、略有涉猎热血序曲各具特色！"
+      ]
+    },
+    {
+      version: "v3.0.5",
+      date: "历史更新",
       title: "渡鸦自选换装 · 忍者之神 & 大海贼套装 · 塔罗+9三选一",
       reward: "【世界 +9 / 太阳 +9 / 星星 +9】塔罗秘宝三选一",
       items: [

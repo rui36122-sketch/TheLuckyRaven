@@ -59,7 +59,7 @@
   }
 
   function uiSpriteHtml(idx, size, silhouette) {
-    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${9 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
+    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${10 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
   }
 
   function getRavenSpriteIdx(sc) {
@@ -69,6 +69,7 @@
     if (skinId === 'polar') return 3;
     if (skinId === 'ninja') return 7;
     if (skinId === 'pirate') return 8;
+    if (skinId === 'delta') return 9;
     return 0;
   }
 
@@ -1207,7 +1208,7 @@
     const allSame = ui.synthSlots.length === 3 && ui.synthSlots[0].ItemId === ui.synthSlots[1].ItemId && ui.synthSlots[1].ItemId === ui.synthSlots[2].ItemId;
     const isEnhancedMode = ui.synthSlots.length === 3 && hasAnyEnhanced && allSame;
     const sumTargetLv = ui.synthSlots.reduce((acc, s) => acc + Math.max(1, s.EnhanceLevel || 0), 0);
-    const enhRate = ENG.getEnhancedSynthSuccessChance(sumTargetLv);
+    const enhRate = engine.getEffectiveEnhancedSynthSuccessChance(sumTargetLv);
     const isTwoStarSame = !hasAnyEnhanced && slotTier !== null && slotTier >= 4 && allSame;
     const isPinkTwoStar = !hasAnyEnhanced && slotTier === 6 && ui.synthSlots.length === 3;
     const ready = ui.synthSlots.length === 3 && (isEnhancedMode || (!hasAnyEnhanced && (isTwoStarSame || isPinkTwoStar || (slotTier !== null && slotTier < 7))));
@@ -1359,7 +1360,7 @@
   // ==================== Tab 5: 收藏室（展柜 + 手办柜 + 9大套装）+ 博物图鉴 ====================
   function renderShowcaseOrCodex(main) {
     const sc = engine.evaluateShowcase();
-    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasLaoBing3, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet, sc.HasCasinoKingSet, sc.HasNinjaGodSet, sc.HasPirateKingSet].filter(Boolean).length;
+    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasLaoBing3, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet, sc.HasCasinoKingSet, sc.HasNinjaGodSet, sc.HasPirateKingSet, sc.HasDeltaOpsSet].filter(Boolean).length;
     const subBar = `
       <div class="subtabs" style="gap:4px;">
         <button class="subtab${ui.showcaseSub === 'cabinet' ? ' active' : ''}" data-scsub="cabinet" style="font-size:11px;padding:7px 2px;">展柜(${sc.NormalItemCount})</button>
@@ -1379,7 +1380,7 @@
             <span style="font-size:22px;font-weight:900;color:#C6780C;">${sc.TotalPower.toLocaleString()}</span>
           </div>
           <div style="font-size:11px;font-weight:800;color:#744A22;margin-top:4px;">
-            自由 ${sc.NormalItemCount}/${ENG.MAX_NORMAL_SHOWCASE} · 套装 ${sc.SetItemCount}/${ENG.MAX_SET_SHOWCASE} · 手办柜 ${sc.FigurineItemCount}/${ENG.MAX_FIGURINE_SHOWCASE}
+            自由 ${sc.NormalItemCount}/${engine.getMaxNormalShowcaseCapacity()} · 套装 ${sc.SetItemCount}/${ENG.MAX_SET_SHOWCASE} · 手办柜 ${sc.FigurineItemCount}/${ENG.MAX_FIGURINE_SHOWCASE}
           </div>
           <div style="font-size:11px;color:var(--ink-sub);margin-top:4px;">
             ${sc.ActiveSynergyTags.length > 0 ? sc.ActiveSynergyTags.join(' · ') : '自由、套装与手办柜分开独立计数；已放入藏品支持直接原地强化！'}

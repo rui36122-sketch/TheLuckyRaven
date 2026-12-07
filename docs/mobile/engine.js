@@ -18,7 +18,9 @@ window.TLR_ENGINE = (function () {
   const RUI_DOUBLE_OPEN_CHANCE = 0.22;
   const SLOT_PITY_RED = 99;
   const SLOT_PITY_PINK = 199;
-  const MAX_NORMAL_SHOWCASE = 36;
+  const MAX_NORMAL_SHOWCASE = 42;
+  const EXPANDED_NORMAL_SHOWCASE = 60;
+  const ANIME_TRIO_SYNTH_BONUS = 6.66;
   const MAX_SET_SHOWCASE = 160;
   const MAX_FIGURINE_SHOWCASE = 24;
 
@@ -157,6 +159,7 @@ window.TLR_ENGINE = (function () {
       LastClaimedUpdateRewardVersion: '',
       LastSeenNoticeVersion: '',
       SelectedRavenSkin: '',
+      ShowcaseSetDedupDone: false,
       MobilePatrolLastUtc: new Date().toISOString(),
       MobileTotalSteps: 0,
       PendingBoxes: [],
@@ -296,25 +299,42 @@ window.TLR_ENGINE = (function () {
           const now = c.currentTime + startOff;
           const filter = c.createBiquadFilter();
           filter.type = 'lowpass';
-          filter.frequency.setValueAtTime(mode === 'organ' ? 1900 : (mode === 'brass' ? 2400 : 3400), now);
+          filter.frequency.setValueAtTime(
+            mode === 'organ' ? 1900
+            : (mode === 'whistle' ? 2800
+            : (mode === 'twang' ? 3800
+            : (mode === 'harp' ? 4200
+            : (mode === 'bigband' || mode === 'brass' ? 2600 : 3400)))), now);
           const g = c.createGain();
           g.gain.setValueAtTime(0.0001, now);
-          const atk = mode === 'choir' ? 0.12 : (mode === 'organ' ? 0.05 : 0.018);
+          const atk = mode === 'choir' ? 0.12 : (mode === 'whistle' ? 0.055 : (mode === 'organ' ? 0.05 : (mode === 'twang' || mode === 'harp' ? 0.008 : 0.018)));
           g.gain.exponentialRampToValueAtTime(Math.max(0.001, gainVal), now + atk);
-          g.gain.exponentialRampToValueAtTime(Math.max(0.0008, gainVal * 0.62), now + dur * 0.72);
+          g.gain.exponentialRampToValueAtTime(Math.max(0.0008, gainVal * (mode === 'twang' ? 0.28 : 0.62)), now + dur * 0.72);
           g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
           filter.connect(g);
           g.connect(c.destination);
           const mults = mode === 'organ' ? [[1, 'sawtooth'], [2, 'triangle']]
                       : mode === 'choir' ? [[1, 'triangle'], [1.004, 'sine']]
                       : mode === 'bell' ? [[1, 'sine'], [2.75, 'sine']]
+                      : mode === 'whistle' ? [[1, 'sine'], [2, 'sine']]
+                      : mode === 'twang' ? [[1, 'triangle'], [2, 'sawtooth']]
+                      : mode === 'harp' ? [[1, 'sine'], [2, 'triangle']]
+                      : mode === 'bigband' ? [[1, 'sawtooth'], [1.004, 'sawtooth']]
                       : [[1, 'sawtooth'], [1.003, 'triangle']];
           mults.forEach(([m, t], idx) => {
             const osc = c.createOscillator();
             osc.type = t;
             osc.frequency.setValueAtTime(freq * m, now);
+            if (mode === 'whistle' && idx === 0) {
+              const lfo = c.createOscillator();
+              const lg = c.createGain();
+              lfo.frequency.setValueAtTime(5.8, now);
+              lg.gain.setValueAtTime(freq * 0.012, now);
+              lfo.connect(lg); lg.connect(osc.frequency);
+              lfo.start(now); lfo.stop(now + dur + 0.05);
+            }
             const og = c.createGain();
-            og.gain.value = idx === 0 ? 0.72 : 0.28;
+            og.gain.value = idx === 0 ? 0.72 : (mode === 'whistle' ? 0.14 : 0.28);
             osc.connect(og);
             og.connect(filter);
             osc.start(now);
@@ -322,6 +342,45 @@ window.TLR_ENGINE = (function () {
           });
         };
         const scores = {
+          CasinoKingTheme: [
+            [65.41,0,0.55,0.13,'bigband'],[77.78,0.50,0.45,0.12,'bigband'],[87.31,0.95,0.50,0.12,'bigband'],[98,1.45,0.60,0.13,'bigband'],
+            [103.83,2.05,0.55,0.13,'bigband'],[98,2.60,0.55,0.13,'bigband'],
+            [261.63,0.05,0.32,0.12,'bigband'],[311.13,0.32,0.26,0.12,'bigband'],[392,0.55,0.45,0.13,'bigband'],[466.16,0.98,0.26,0.12,'bigband'],
+            [392,1.22,0.25,0.11,'bigband'],[523.25,1.48,0.52,0.14,'bigband'],[622.25,2.08,0.32,0.13,'bigband'],[587.33,2.38,0.26,0.12,'bigband'],
+            [523.25,2.62,0.28,0.12,'bigband'],[587.33,2.88,0.32,0.13,'bigband'],
+            [65.41,3.22,1.95,0.14,'organ'],[261.63,3.22,1.85,0.11,'bigband'],[622.25,3.24,1.75,0.12,'bigband'],[783.99,3.26,1.70,0.11,'bigband'],[1046.5,3.45,1.45,0.09,'harp']
+          ],
+          WesternRangerTheme: [
+            [146.83,0,0.40,0.11,'twang'],[220,0.32,0.32,0.09,'twang'],[146.83,0.55,0.38,0.11,'twang'],[174.61,0.95,0.38,0.10,'twang'],
+            [130.81,1.30,0.42,0.11,'twang'],[196,1.65,0.35,0.09,'twang'],[116.54,1.98,0.45,0.11,'twang'],[110,2.42,0.50,0.12,'twang'],[146.83,2.90,0.45,0.11,'twang'],
+            [440,0.18,0.22,0.12,'whistle'],[587.33,0.40,0.48,0.14,'whistle'],[440,0.88,0.36,0.12,'whistle'],
+            [349.23,1.26,0.24,0.11,'whistle'],[392,1.50,0.24,0.12,'whistle'],[440,1.74,0.46,0.13,'whistle'],
+            [523.25,2.22,0.26,0.13,'whistle'],[466.16,2.48,0.24,0.12,'whistle'],[440,2.72,0.28,0.12,'whistle'],
+            [392,3.00,0.22,0.11,'whistle'],[349.23,3.22,0.22,0.11,'whistle'],[329.63,3.44,0.24,0.11,'whistle'],
+            [73.42,3.68,1.70,0.12,'organ'],[293.66,3.68,1.60,0.12,'whistle'],[440,3.70,1.50,0.10,'twang'],[587.33,3.84,1.40,0.10,'twang'],[739.99,4.02,1.25,0.08,'bell']
+          ],
+          GamblingGodTheme: [
+            [110,0,0.28,0.13,'bigband'],[110,0.28,0.16,0.11,'bigband'],[110,0.45,0.30,0.13,'bigband'],[130.81,0.80,0.35,0.13,'bigband'],
+            [146.83,1.20,0.40,0.13,'bigband'],[164.81,1.65,0.45,0.14,'bigband'],
+            [440,0.02,0.32,0.12,'brass'],[440,0.36,0.18,0.11,'brass'],[523.25,0.56,0.26,0.12,'brass'],[587.33,0.84,0.32,0.13,'brass'],
+            [659.25,1.22,0.40,0.13,'bigband'],[783.99,1.68,0.26,0.13,'bigband'],[659.25,1.96,0.24,0.12,'bigband'],[880,2.22,0.55,0.14,'bigband'],
+            [783.99,2.82,0.24,0.12,'brass'],[880,3.06,0.24,0.12,'brass'],
+            [110,3.32,1.80,0.14,'organ'],[1046.5,3.32,1.70,0.13,'bigband'],[1318.51,3.38,1.55,0.09,'bell']
+          ],
+          AnimeTrioTheme: [
+            [164.81,0,0.90,0.11,'brass'],[659.25,0,0.16,0.12,'twang'],[587.33,0.16,0.16,0.11,'twang'],[493.88,0.32,0.16,0.11,'twang'],
+            [440,0.48,0.16,0.10,'twang'],[493.88,0.64,0.16,0.12,'twang'],[587.33,0.80,0.18,0.12,'twang'],[659.25,0.98,0.34,0.13,'brass'],
+            [196,1.38,1.10,0.12,'bigband'],[392,1.40,0.20,0.12,'brass'],[493.88,1.60,0.20,0.12,'brass'],[587.33,1.80,0.22,0.13,'brass'],
+            [783.99,2.02,0.34,0.14,'bigband'],[739.99,2.36,0.18,0.12,'bigband'],[783.99,2.54,0.20,0.12,'bigband'],[880,2.74,0.36,0.14,'bigband'],
+            [98,3.15,1.90,0.14,'organ'],[987.77,3.18,1.70,0.13,'bigband'],[1174.66,3.26,1.60,0.11,'brass'],[1567.98,3.38,1.50,0.09,'harp']
+          ],
+          LaobingTrilogyTheme: [
+            [174.61,0,0.30,0.11,'twang'],[220,0.32,0.30,0.11,'twang'],[261.63,0.64,0.30,0.11,'twang'],[220,0.96,0.30,0.11,'twang'],
+            [523.25,0.02,0.22,0.12,'bigband'],[587.33,0.24,0.18,0.11,'bigband'],[698.46,0.44,0.32,0.13,'bigband'],
+            [587.33,0.80,0.18,0.11,'twang'],[698.46,1.00,0.22,0.12,'bigband'],[783.99,1.26,0.34,0.13,'bigband'],[880,1.64,0.38,0.13,'bigband'],
+            [783.99,2.06,0.20,0.11,'harp'],[698.46,2.30,0.22,0.12,'bigband'],
+            [174.61,2.58,1.70,0.13,'organ'],[1046.5,2.58,1.60,0.12,'bigband'],[1396.91,2.70,1.45,0.09,'bell']
+          ],
           GroupMeetingAnthem: [
             [116.54,0,1.45,0.12,'organ'],[233.08,0,1.4,0.09,'choir'],[466.16,0.04,0.34,0.11,'brass'],[587.33,0.34,0.34,0.11,'brass'],
             [698.46,0.66,0.5,0.12,'brass'],[155.56,1.20,1.25,0.11,'organ'],[622.25,1.24,0.45,0.11,'brass'],[698.46,1.66,0.45,0.12,'brass'],
@@ -356,10 +415,11 @@ window.TLR_ENGINE = (function () {
             [880,2.64,1.8,0.12,'brass'],[1108.73,2.70,1.65,0.09,'choir'],[1318.51,2.82,1.55,0.08,'bell']
           ],
           GrayFogCathedral: [
-            [73.42,0,2.0,0.13,'organ'],[146.83,0,1.95,0.11,'organ'],[220,0,1.9,0.10,'choir'],[587.33,0.12,1.15,0.09,'bell'],
-            [523.25,0.75,0.9,0.09,'choir'],[116.54,1.30,1.35,0.12,'organ'],[349.23,1.32,1.25,0.10,'choir'],[698.46,1.42,0.95,0.09,'bell'],
-            [130.81,1.98,0.9,0.11,'organ'],[659.25,2.02,0.75,0.11,'brass'],[73.42,2.70,2.1,0.14,'organ'],[293.66,2.70,2.05,0.10,'choir'],
-            [739.99,2.72,1.9,0.11,'brass'],[880,2.76,1.85,0.10,'choir'],[1174.66,2.85,1.75,0.08,'bell']
+            [73.42,0,2.45,0.12,'organ'],[146.83,0,2.35,0.09,'choir'],
+            [293.66,0.06,0.90,0.11,'harp'],[349.23,0.26,0.90,0.11,'harp'],[440,0.46,0.95,0.12,'harp'],[554.37,0.66,1.05,0.12,'harp'],
+            [587.33,0.88,1.15,0.13,'harp'],[1174.66,0.88,1.35,0.07,'bell'],[698.46,1.12,1.10,0.12,'harp'],[659.25,1.38,1.00,0.11,'harp'],[554.37,1.62,1.00,0.10,'harp'],
+            [116.54,1.92,1.45,0.12,'organ'],[466.16,1.96,1.25,0.10,'choir'],[587.33,2.04,0.95,0.11,'harp'],[698.46,2.28,0.95,0.11,'harp'],[880,2.52,1.05,0.12,'harp'],[830.61,2.84,0.85,0.10,'choir'],
+            [73.42,3.38,2.15,0.14,'organ'],[293.66,3.38,2.05,0.10,'choir'],[739.99,3.40,1.90,0.12,'harp'],[880,3.54,1.80,0.11,'harp'],[1174.66,3.68,1.75,0.09,'bell']
           ],
           RavenKingCoronation: [
             [65.41,0,1.65,0.13,'organ'],[130.81,0,1.6,0.11,'organ'],[261.63,0.02,0.38,0.11,'brass'],[392,0.36,0.38,0.11,'brass'],
@@ -458,6 +518,7 @@ window.TLR_ENGINE = (function () {
       const gambleGod = (cas.BestWinStreak || 0) >= 5 || (cas.WinStreak || 0) >= 5;
       const westRanger = (cas.HippoWins || 0) >= 6 && (cas.VultureWins || 0) >= 6 && (cas.SnakeWins || 0) >= 6 && (cas.DoveWins || 0) >= 6;
       const laobingTrilogy = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasLaoBing3;
+      const animeTrio = sc.HasNinjaGodSet && sc.HasPirateKingSet && sc.HasDeltaOpsSet;
 
       grant('ach_codex_2', allCodexV2);
       grant('ach_sets_2', allSetsV2);
@@ -465,6 +526,7 @@ window.TLR_ENGINE = (function () {
       grant('ach_west_ranger', westRanger);
       grant('ach_casino_king', sc.HasCasinoKingSet);
       grant('ach_laobing_trilogy', laobingTrilogy);
+      grant('ach_anime_trio', animeTrio);
 
       const allOthersV2 = (CAT.ACHIEVEMENTS || []).filter((a) => a.versionTag === '2.0' && a.id !== 'ach_raven_king_2').every((a) => !!unlocked[a.id]);
       grant('ach_raven_king_2', allOthersV2);
@@ -500,8 +562,53 @@ window.TLR_ENGINE = (function () {
       if (this.data.ShopOffers.length !== 3) {
         this._refreshShop();
       }
+      this._deduplicateShowcaseSetItems();
       this.evaluateAchievements(false);
       this.save();
+    }
+
+    _deduplicateShowcaseSetItems() {
+      if (this.data.ShowcaseSetDedupDone) return;
+      this.data.ShowcaseSetDedupDone = true;
+      const list = this.data.ShowcaseItems || [];
+      if (list.length === 0) return;
+      const byId = {};
+      list.forEach((e, idx) => {
+        if (isFigurineItem(e.ItemId) || !isRoleSetItem(e.ItemId)) return;
+        if (!byId[e.ItemId]) byId[e.ItemId] = [];
+        byId[e.ItemId].push(idx);
+      });
+      const toReturn = {};
+      Object.keys(byId).forEach((id) => {
+        const idxs = byId[id];
+        if (idxs.length <= 1) return;
+        let keepIdx = idxs[0];
+        let bestLv = list[keepIdx].EnhanceLevel || 0;
+        for (let j = 1; j < idxs.length; j++) {
+          const lv = list[idxs[j]].EnhanceLevel || 0;
+          if (lv > bestLv) { bestLv = lv; keepIdx = idxs[j]; }
+        }
+        idxs.forEach((idx) => { if (idx !== keepIdx) toReturn[idx] = true; });
+      });
+      if (Object.keys(toReturn).length > 0) {
+        const kept = [];
+        list.forEach((e, idx) => {
+          if (toReturn[idx]) {
+            if ((e.EnhanceLevel || 0) > 0 || e.ChenFreeShieldUsed || (e.DragonScaleShieldsUsed || 0) > 0 || (e.BogeSuccessStacks || 0) > 0 || e.RegretWatchUsed) {
+              this.data.ForgedItems.push({
+                Uid: e.Uid || uid(), ItemId: e.ItemId, EnhanceLevel: e.EnhanceLevel || 0,
+                ChenFreeShieldUsed: !!e.ChenFreeShieldUsed, DragonScaleShieldsUsed: e.DragonScaleShieldsUsed || 0,
+                BogeSuccessStacks: e.BogeSuccessStacks || 0, RegretWatchUsed: !!e.RegretWatchUsed
+              });
+            } else {
+              this._addNormalItem(e.ItemId);
+            }
+          } else {
+            kept.push(e);
+          }
+        });
+        this.data.ShowcaseItems = kept;
+      }
     }
 
     save() {
@@ -632,6 +739,7 @@ window.TLR_ENGINE = (function () {
       if (skinId === 'polar') return !!(sc.HasBogeSet && sc.HasRuiSet);
       if (skinId === 'ninja') return !!sc.HasNinjaGodSet;
       if (skinId === 'pirate') return !!sc.HasPirateKingSet;
+      if (skinId === 'delta') return !!sc.HasDeltaOpsSet;
       return false;
     }
 
@@ -640,11 +748,26 @@ window.TLR_ENGINE = (function () {
       const chosen = this.data.SelectedRavenSkin || '';
       if (chosen && this.isRavenSkinUnlocked(chosen, sc)) return chosen;
       if (sc.HasBogeSet && sc.HasRuiSet) return 'polar';
+      if (sc.HasDeltaOpsSet) return 'delta';
       if (sc.HasPirateKingSet) return 'pirate';
       if (sc.HasNinjaGodSet) return 'ninja';
       if (sc.HasRuiSet) return 'rui';
       if (sc.HasBogeSet) return 'boge';
       return 'default';
+    }
+
+    hasAnimeTrioAchievement() {
+      return (this.data.Achievements || []).some((a) => a.Id === 'ach_anime_trio');
+    }
+
+    getMaxNormalShowcaseCapacity() {
+      return this.hasAnimeTrioAchievement() ? EXPANDED_NORMAL_SHOWCASE : MAX_NORMAL_SHOWCASE;
+    }
+
+    getEffectiveEnhancedSynthSuccessChance(targetLv) {
+      let rate = getEnhancedSynthSuccessChance(targetLv);
+      if (this.hasAnimeTrioAchievement()) rate = Math.min(100, Math.round((rate + ANIME_TRIO_SYNTH_BONUS) * 100) / 100);
+      return rate;
     }
 
     setSelectedRavenSkin(skinId) {
@@ -1319,7 +1442,7 @@ window.TLR_ENGINE = (function () {
         for (const k in needNormal) this._consumeNormal(k, needNormal[k]);
         if (this._bumpDailyQuest) this._bumpDailyQuest('Synth', 1);
 
-        const rate = getEnhancedSynthSuccessChance(targetLv);
+        const rate = this.getEffectiveEnhancedSynthSuccessChance(targetLv);
         if (Math.random() * 100.0 < rate) {
           this.data.LastFailure = null;
           this.data.ForgedItems.push({
@@ -1687,16 +1810,23 @@ window.TLR_ENGINE = (function () {
       if (!def) return { ok: false, message: '未知物品' };
 
       const isFig = isFigurineItem(itemId);
-      const isSet = !isFig && isRoleSetItem(itemId);
+      const isSetDef = !isFig && isRoleSetItem(itemId);
       let normCnt = 0, setCnt = 0, figCnt = 0;
+      const existingSetIds = {};
       this.data.ShowcaseItems.forEach((e) => {
         if (isFigurineItem(e.ItemId)) figCnt++;
-        else if (isRoleSetItem(e.ItemId)) setCnt++;
-        else normCnt++;
+        else if (isRoleSetItem(e.ItemId) && !existingSetIds[e.ItemId]) {
+          existingSetIds[e.ItemId] = true;
+          setCnt++;
+        } else normCnt++;
       });
+      const goesToSet = isSetDef && !existingSetIds[itemId];
+      const maxNormCap = this.getMaxNormalShowcaseCapacity();
       if (isFig && figCnt >= MAX_FIGURINE_SHOWCASE) return { ok: false, message: `手办展柜已满（${MAX_FIGURINE_SHOWCASE}格）` };
-      if (isSet && setCnt >= MAX_SET_SHOWCASE) return { ok: false, message: `套装藏品展位已满（${MAX_SET_SHOWCASE}格）` };
-      if (!isFig && !isSet && normCnt >= MAX_NORMAL_SHOWCASE) return { ok: false, message: `自由收藏室已满（${MAX_NORMAL_SHOWCASE}格）` };
+      if (goesToSet && setCnt >= MAX_SET_SHOWCASE) return { ok: false, message: `套装藏品展位已满（${MAX_SET_SHOWCASE}格）` };
+      if (!isFig && !goesToSet && normCnt >= maxNormCap) {
+        return { ok: false, message: isSetDef ? `套装展柜同款限放1件，且自由展柜已满（${maxNormCap}格）` : `自由收藏室已满（${maxNormCap}格）` };
+      }
 
       let entry;
       if (uidStr) {
@@ -1713,9 +1843,10 @@ window.TLR_ENGINE = (function () {
       this.data.ShowcaseItems.push(entry);
       const after = this.evaluateShowcase();
       if (after.HasCabbageSet) this.data.PermanentCabbageForgeBonus = true;
+      this.evaluateAchievements(true);
       this.save();
       this.emit();
-      return { ok: true, message: `已将「${def.name}」放入${isFig ? '手办展柜' : (isSet ? '套装展位' : '自由收藏室')}！` };
+      return { ok: true, message: `已将「${def.name}」放入${isFig ? '手办展柜' : (goesToSet ? '套装展位' : (isSetDef ? '自由展柜（套装同款限1件）' : '自由收藏室'))}！` };
     }
 
     removeFromShowcase(entryUid) {
@@ -1801,7 +1932,7 @@ window.TLR_ENGINE = (function () {
         TotalPower: 0, NormalItemCount: 0, SetItemCount: 0, FigurineItemCount: 0,
         HasLaoBing1: false, HasLaoBing2: false, HasLaoBing3: false, HasHaoSet: false, HasChenSet: false,
         HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false, HasPengSet: false,
-        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false,
+        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false, HasDeltaOpsSet: false,
         HasPolarEasterEgg: false, Items: [], ActiveSynergyTags: []
       };
       const present = {};
@@ -1839,6 +1970,7 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'casino_king_set') sum.HasCasinoKingSet = true;
           else if (set.id === 'ninja_god_set') sum.HasNinjaGodSet = true;
           else if (set.id === 'pirate_king_set') sum.HasPirateKingSet = true;
+          else if (set.id === 'delta_ops_set') sum.HasDeltaOpsSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;
@@ -1848,6 +1980,7 @@ window.TLR_ENGINE = (function () {
       sum.HasPolarEasterEgg = sum.HasBogeSet && sum.HasRuiSet;
       if (sum.HasPolarEasterEgg) sum.ActiveSynergyTags.push('❄ 极寒之地 · 双人共鸣');
 
+      const seenSetIds = {};
       this.data.ShowcaseItems.forEach((e) => {
         const d = CAT.ITEM_BY_ID[e.ItemId];
         if (!d) return;
@@ -1877,10 +2010,12 @@ window.TLR_ENGINE = (function () {
         const power = Math.round(baseVal * mult);
         sum.TotalPower += power;
         const isFig = isFigurineItem(d.id);
-        const isSet = !isFig && isRoleSetItem(d.id);
+        const isSet = !isFig && isRoleSetItem(d.id) && !seenSetIds[d.id];
         if (isFig) sum.FigurineItemCount++;
-        else if (isSet) sum.SetItemCount++;
-        else sum.NormalItemCount++;
+        else if (isSet) {
+          seenSetIds[d.id] = true;
+          sum.SetItemCount++;
+        } else sum.NormalItemCount++;
         sum.Items.push({ Entry: e, Def: d, BaseValue: baseVal, Multiplier: mult, Power: power, SynergyLabel: label, ActiveSetId: activeSetId, IsSetItem: isSet, IsFigurineItem: isFig });
       });
       return sum;
