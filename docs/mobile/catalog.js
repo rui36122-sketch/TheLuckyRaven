@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.7 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.8 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.7";
+  const APP_VERSION = "3.0.8";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 21;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.7", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "3.0.8", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
@@ -463,8 +463,18 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.0.8",
+      date: "最新热修",
+      title: "收藏室套装展柜扩容至 300 格（手办展柜 36 格）",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "修复收藏室套装展柜旧上限 160 格不足以放下全部 15 大套装（172 件）导致提示「套装展柜已满」的问题，套装展柜扩容至 300 格，手办展柜扩容至 36 格！",
+        "修复一键放入套装时自由展柜内额外同款被重复计入套装展位的问题。"
+      ]
+    },
+    {
       version: "v3.0.7",
-      date: "最新小更新",
+      date: "历史更新",
       title: "32件神奇宝贝IP藏品大扩容 · 赌场精致礼盒每日限购",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [

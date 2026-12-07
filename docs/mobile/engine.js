@@ -21,8 +21,8 @@ window.TLR_ENGINE = (function () {
   const MAX_NORMAL_SHOWCASE = 42;
   const EXPANDED_NORMAL_SHOWCASE = 60;
   const ANIME_TRIO_SYNTH_BONUS = 6.66;
-  const MAX_SET_SHOWCASE = 160;
-  const MAX_FIGURINE_SHOWCASE = 24;
+  const MAX_SET_SHOWCASE = 300;
+  const MAX_FIGURINE_SHOWCASE = 36;
 
   const UPGRADE_DIFF = [0.0, 8.0, 2.5, 0.80, 0.25, 0.06, 0.015, 0.002];
   const FORGE_CHANCE = [82.0, 68.0, 55.0, 44.0, 34.0, 25.0, 18.0, 12.0, 8.0, 5.0];
@@ -1872,11 +1872,12 @@ window.TLR_ENGINE = (function () {
       const set = CAT.ROLE_SETS.find((s) => s.id === setId);
       if (!set) return { ok: false, added: 0, message: '未找到该套装' };
       const placed = {};
+      const countedSet = {};
       let curSetCnt = 0, curFigCnt = 0;
       this.data.ShowcaseItems.forEach((e) => {
         placed[e.ItemId] = true;
         if (isFigurineItem(e.ItemId)) curFigCnt++;
-        else if (isRoleSetItem(e.ItemId)) curSetCnt++;
+        else if (isRoleSetItem(e.ItemId) && !countedSet[e.ItemId]) { countedSet[e.ItemId] = true; curSetCnt++; }
       });
 
       let added = 0;
