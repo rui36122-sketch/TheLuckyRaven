@@ -11,6 +11,8 @@ window.TLR_ENGINE = (function () {
   const SHOP_REFRESH_EVERY_BOXES = 30;
   const DRAGON_SCALE_PRICE = 300;
   const REGRET_WATCH_PRICE = 500;
+  const LUCKY_CANDLE_PRICE = 60000;
+  const POKEMON_SET_SYNTH_BONUS = 10.0;
   const MAX_DRAGON_SCALES_PER_ITEM = 3;
   const MAX_BOGE_STACKS = 3;
   const BOGE_BONUS_PER_STACK = 7.0;
@@ -141,6 +143,7 @@ window.TLR_ENGINE = (function () {
       ManualShopRefreshCount: 0,
       DragonScaleCount: 0,
       RegretWatchCount: 0,
+      LuckyCandleCount: 0,
       ShopSpecialItemType: 0,
       ReimbursementSlipCount: 0,
       PinkVoucherCount: 0,
@@ -198,7 +201,7 @@ window.TLR_ENGINE = (function () {
     d.BoxesOpenedSinceShopRefresh = Math.max(0, Number(d.BoxesOpenedSinceShopRefresh) || 0);
     d.DragonScaleCount = Math.max(0, Number(d.DragonScaleCount) || 0);
     d.RegretWatchCount = Math.max(0, Number(d.RegretWatchCount) || 0);
-    d.ShopSpecialItemType = (d.ShopSpecialItemType === 1 || d.ShopSpecialItemType === 2) ? d.ShopSpecialItemType : (d.ShopHasDragonScale ? 1 : 0);
+    d.ShopSpecialItemType = (d.ShopSpecialItemType === 1 || d.ShopSpecialItemType === 2 || d.ShopSpecialItemType === 3) ? d.ShopSpecialItemType : (d.ShopHasDragonScale ? 1 : 0);
     d.ReimbursementSlipCount = Math.max(0, Number(d.ReimbursementSlipCount) || 0);
     d.PinkVoucherCount = Math.max(0, Number(d.PinkVoucherCount) || 0);
     d.BlackVoucherCount = Math.max(0, Number(d.BlackVoucherCount) || 0);
@@ -563,8 +566,33 @@ window.TLR_ENGINE = (function () {
         this._refreshShop();
       }
       this._deduplicateShowcaseSetItems();
+      this._forceRefundIfCasinoClosed();
       this.evaluateAchievements(false);
       this.save();
+    }
+
+    _forceRefundIfCasinoClosed() {
+      if (!CAT.CASINO_CLOSED) return;
+      const c = this.data.Casino;
+      if (!c || !c.InSession) return;
+      (c.PawnedItems || []).forEach((p) => {
+        if (!p || p.Redeemed) return;
+        if (p.Uid || (p.EnhanceLevel || 0) > 0 || p.ChenFreeShieldUsed || (p.DragonScaleShieldsUsed || 0) > 0 || (p.BogeSuccessStacks || 0) > 0 || p.RegretWatchUsed) {
+          this.data.ForgedItems.push({
+            Uid: p.Uid || uid(), ItemId: p.ItemId, EnhanceLevel: p.EnhanceLevel || 0,
+            ChenFreeShieldUsed: !!p.ChenFreeShieldUsed, DragonScaleShieldsUsed: p.DragonScaleShieldsUsed || 0,
+            BogeSuccessStacks: p.BogeSuccessStacks || 0, RegretWatchUsed: !!p.RegretWatchUsed
+          });
+        } else {
+          this._addNormalItem(p.ItemId);
+        }
+        p.Redeemed = true;
+      });
+      if ((c.Chips || 0) > 0) {
+        this.data.Coins += c.Chips;
+        this.data.TotalCoinsEarned += c.Chips;
+      }
+      c.InSession = false; c.Chips = 0; c.WonChips = 0; c.WinStreak = 0; c.ShopRefreshesUsed = 0; c.PawnedItems = []; c.ShopOffers = [];
     }
 
     _deduplicateShowcaseSetItems() {
@@ -740,6 +768,7 @@ window.TLR_ENGINE = (function () {
       if (skinId === 'ninja') return !!sc.HasNinjaGodSet;
       if (skinId === 'pirate') return !!sc.HasPirateKingSet;
       if (skinId === 'delta') return !!sc.HasDeltaOpsSet;
+      if (skinId === 'pokemon') return !!sc.HasPokemonSet;
       return false;
     }
 
@@ -748,6 +777,7 @@ window.TLR_ENGINE = (function () {
       const chosen = this.data.SelectedRavenSkin || '';
       if (chosen && this.isRavenSkinUnlocked(chosen, sc)) return chosen;
       if (sc.HasBogeSet && sc.HasRuiSet) return 'polar';
+      if (sc.HasPokemonSet) return 'pokemon';
       if (sc.HasDeltaOpsSet) return 'delta';
       if (sc.HasPirateKingSet) return 'pirate';
       if (sc.HasNinjaGodSet) return 'ninja';
@@ -766,8 +796,9 @@ window.TLR_ENGINE = (function () {
 
     getEffectiveEnhancedSynthSuccessChance(targetLv) {
       let rate = getEnhancedSynthSuccessChance(targetLv);
-      if (this.hasAnimeTrioAchievement()) rate = Math.min(100, Math.round((rate + ANIME_TRIO_SYNTH_BONUS) * 100) / 100);
-      return rate;
+      if (this.hasAnimeTrioAchievement()) rate += ANIME_TRIO_SYNTH_BONUS;
+      if (this.evaluateShowcase().HasPokemonSet) rate += POKEMON_SET_SYNTH_BONUS;
+      return Math.min(100, Math.round(rate * 100) / 100);
     }
 
     setSelectedRavenSkin(skinId) {
@@ -1064,9 +1095,10 @@ window.TLR_ENGINE = (function () {
         ruiDouble = true;
       }
 
+      const droppedPetEgg = this._tryRollPetEgg ? this._tryRollPetEgg(boxRarity) : false;
       this.save();
       this.emit();
-      return { box, item, isNew, isUpgraded: itemRarity > boxRarity, shopRefreshed, bonusItem, bonusIsNew, ruiDouble };
+      return { box, item, isNew, isUpgraded: itemRarity > boxRarity, shopRefreshed, bonusItem, bonusIsNew, ruiDouble, droppedPetEgg };
     }
 
     openAllBoxes() {
@@ -1090,7 +1122,8 @@ window.TLR_ENGINE = (function () {
           bonusIsNew = this._addNormalItem(bonusItem.id);
           ruiDouble = true;
         }
-        results.push({ box, item, isNew, isUpgraded: itemRarity > boxRarity, shopRefreshed, bonusItem, bonusIsNew, ruiDouble });
+        const droppedPetEgg = this._tryRollPetEgg ? this._tryRollPetEgg(boxRarity) : false;
+        results.push({ box, item, isNew, isUpgraded: itemRarity > boxRarity, shopRefreshed, bonusItem, bonusIsNew, ruiDouble, droppedPetEgg });
       }
       this.save();
       this.emit();
@@ -1297,14 +1330,15 @@ window.TLR_ENGINE = (function () {
         this.data.ShopOffers.push({ ItemId: it.id, Purchased: false });
       }
       const spRoll = Math.random();
-      this.data.ShopSpecialItemType = spRoll < 0.35 ? 1 : (spRoll < 0.65 ? 2 : 0);
+      this.data.ShopSpecialItemType = spRoll < 0.24 ? 1 : (spRoll < 0.46 ? 2 : (spRoll < 0.64 ? 3 : 0));
       this.data.ShopHasDragonScale = (this.data.ShopSpecialItemType === 1);
       this.data.ShopDragonScalePurchased = false;
       this.data.LastShopRefreshUtc = new Date().toISOString();
     }
 
     getEffectiveShopSpecialType() {
-      if (this.data.ShopSpecialItemType === 1 || this.data.ShopSpecialItemType === 2) return this.data.ShopSpecialItemType;
+      if (this.data.ShopSpecialItemType === 1 || this.data.ShopSpecialItemType === 2 || this.data.ShopSpecialItemType === 3)
+        return this.data.ShopSpecialItemType;
       return this.data.ShopHasDragonScale ? 1 : 0;
     }
 
@@ -1331,20 +1365,23 @@ window.TLR_ENGINE = (function () {
       const spType = this.getEffectiveShopSpecialType();
       if (spType === 0) return { ok: false, message: '本轮商店第 4 格空空如也' };
       if (this.data.ShopDragonScalePurchased) return { ok: false, message: '本轮特殊道具已售罄' };
-      const cost = spType === 2 ? REGRET_WATCH_PRICE : DRAGON_SCALE_PRICE;
-      const name = spType === 2 ? '悔恨的怀表' : '开裂的龙鳞';
-      if (this.data.Coins < cost) return { ok: false, message: `仿真币不足，购买「${name}」需要 ${cost} 币` };
+      const cost = spType === 3 ? LUCKY_CANDLE_PRICE : (spType === 2 ? REGRET_WATCH_PRICE : DRAGON_SCALE_PRICE);
+      const name = spType === 3 ? '幸运蜡烛' : (spType === 2 ? '悔恨的怀表' : '开裂的龙鳞');
+      if (this.data.Coins < cost) return { ok: false, message: `仿真币不足，购买「${name}」需要 ${cost.toLocaleString()} 币` };
       this.data.Coins -= cost;
-      if (spType === 2) this.data.RegretWatchCount = (this.data.RegretWatchCount || 0) + 1;
+      if (spType === 3) this.data.LuckyCandleCount = (this.data.LuckyCandleCount || 0) + 1;
+      else if (spType === 2) this.data.RegretWatchCount = (this.data.RegretWatchCount || 0) + 1;
       else this.data.DragonScaleCount++;
       this.data.ShopDragonScalePurchased = true;
       this.save();
       this.emit();
       return {
         ok: true,
-        message: spType === 2
-          ? `购入「悔恨的怀表」×1（当前 ${this.data.RegretWatchCount} 个，可撤回上次失败的锻造或合成）`
-          : `购入「开裂的龙鳞」×1（当前 ${this.data.DragonScaleCount} 片）`
+        message: spType === 3
+          ? `购入「🕯 幸运蜡烛」×1（当前 ${this.data.LuckyCandleCount} 根，下次强化合成 100% 必成！）`
+          : (spType === 2
+            ? `购入「悔恨的怀表」×1（当前 ${this.data.RegretWatchCount} 个，可撤回上次失败的锻造或合成）`
+            : `购入「开裂的龙鳞」×1（当前 ${this.data.DragonScaleCount} 片）`)
       };
     }
 
@@ -1396,7 +1433,7 @@ window.TLR_ENGINE = (function () {
     }
 
     // ==================== 合成台（支持二星/已强化同类累加升星 + 悔恨怀表撤回） ====================
-    synthesizeSlots(slots) {
+    synthesizeSlots(slots, useLuckyCandle) {
       if (!slots || slots.length !== 3) return { ok: false, executed: false, message: '请放入恰好 3 件同品质物品' };
       const first = CAT.ITEM_BY_ID[slots[0].ItemId];
       if (!first) return { ok: false, executed: false, message: '包含无效材料' };
@@ -1423,12 +1460,14 @@ window.TLR_ENGINE = (function () {
           targetLv += 1;
         }
       }
-      if (hasAnyEnhanced && !allSame) return { ok: false, executed: false, message: '二星/已强化物品合成时，3 件必须为相同物品！' };
       for (const k in needNormal) {
         if (this._getNormalCount(k) < needNormal[k]) return { ok: false, executed: false, message: '仓库中普通材料不足！' };
       }
 
       if (hasAnyEnhanced) {
+        if (useLuckyCandle && (this.data.LuckyCandleCount || 0) <= 0) {
+          return { ok: false, executed: false, message: '当前没有可用的「🕯 幸运蜡烛」！' };
+        }
         const backup = matchedForged.map((fi) => Object.assign({}, fi));
         for (const k in needNormal) {
           for (let n = 0; n < needNormal[k]; n++) {
@@ -1440,20 +1479,29 @@ window.TLR_ENGINE = (function () {
           if (i >= 0) this.data.ForgedItems.splice(i, 1);
         });
         for (const k in needNormal) this._consumeNormal(k, needNormal[k]);
+        let consumedCandle = false;
+        if (useLuckyCandle) {
+          this.data.LuckyCandleCount = Math.max(0, (this.data.LuckyCandleCount || 0) - 1);
+          consumedCandle = true;
+        }
         if (this._bumpDailyQuest) this._bumpDailyQuest('Synth', 1);
 
         const rate = this.getEffectiveEnhancedSynthSuccessChance(targetLv);
-        if (Math.random() * 100.0 < rate) {
+        if (consumedCandle || Math.random() * 100.0 < rate) {
           this.data.LastFailure = null;
+          const outItem = allSame ? first : pickRandomItemOfRarity(tier);
           this.data.ForgedItems.push({
-            Uid: uid(), ItemId: first.id, EnhanceLevel: targetLv,
+            Uid: uid(), ItemId: outItem.id, EnhanceLevel: targetLv,
             ChenFreeShieldUsed: false, DragonScaleShieldsUsed: 0, BogeSuccessStacks: 0, RegretWatchUsed: anyRegretUsed
           });
-          const isNew = this._recordCodexOnly(first.id);
+          const isNew = this._recordCodexOnly(outItem.id);
           this.save(); this.emit();
+          const cTag = consumedCandle ? '（🕯 幸运蜡烛100%必成！）' : '';
           return {
-            ok: true, executed: true, isTwoStar: true, item: first, enhanceLevel: targetLv, isNew,
-            message: `★ 强化合成成功！「${first.name}」升华至 ${getStarBadge(targetLv)} +${targetLv}！`
+            ok: true, executed: true, isTwoStar: true, item: outItem, enhanceLevel: targetLv, isNew,
+            message: allSame
+              ? `★ 强化合成成功！「${outItem.name}」升华至 ${getStarBadge(targetLv)} +${targetLv}！${cTag}`
+              : `★ 跨品强化合成成功！随机铸得「${outItem.name}」${getStarBadge(targetLv)} +${targetLv}！${cTag}`
           };
         } else {
           if (!anyRegretUsed) {
@@ -1933,7 +1981,7 @@ window.TLR_ENGINE = (function () {
         TotalPower: 0, NormalItemCount: 0, SetItemCount: 0, FigurineItemCount: 0,
         HasLaoBing1: false, HasLaoBing2: false, HasLaoBing3: false, HasHaoSet: false, HasChenSet: false,
         HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false, HasPengSet: false,
-        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false, HasDeltaOpsSet: false,
+        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false, HasDeltaOpsSet: false, HasPokemonSet: false,
         HasPolarEasterEgg: false, Items: [], ActiveSynergyTags: []
       };
       const present = {};
@@ -1972,6 +2020,7 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'ninja_god_set') sum.HasNinjaGodSet = true;
           else if (set.id === 'pirate_king_set') sum.HasPirateKingSet = true;
           else if (set.id === 'delta_ops_set') sum.HasDeltaOpsSet = true;
+          else if (set.id === 'pokemon_master_set') sum.HasPokemonSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;
@@ -2101,7 +2150,7 @@ window.TLR_ENGINE = (function () {
 
   return {
     PATROL_INTERVAL_MS, STEPS_PER_ROLL, SHOP_REFRESH_COST, MAX_MANUAL_SHOP_REFRESHES, SHOP_REFRESH_EVERY_BOXES,
-    DRAGON_SCALE_PRICE, REGRET_WATCH_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE, MAX_FIGURINE_SHOWCASE,
+    DRAGON_SCALE_PRICE, REGRET_WATCH_PRICE, LUCKY_CANDLE_PRICE, MAX_DRAGON_SCALES_PER_ITEM, MAX_NORMAL_SHOWCASE, MAX_SET_SHOWCASE, MAX_FIGURINE_SHOWCASE,
     SLOT_PITY_RED, SLOT_PITY_PINK,
     getMeta, getItemStars, getStarBadge, getRoleSetsForItem, isRoleSetItem, isFigurineItem, getRoleSetLabelForItem,
     getEnhancedValue, getSellBaseValue, getDisassembleSlips, getForgeSlipCost, getEnhancedSynthSuccessChance, getShopBuyPrice,

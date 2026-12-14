@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.0.8 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.1.0 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.0.8";
+  const APP_VERSION = "3.1.0";
   const SHEET_COLS = 18;
-  const SHEET_ROWS = 21;
-  const CURRENT_UPDATE_REWARD = { version: "3.0.8", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const SHEET_ROWS = 23;
+  const CURRENT_UPDATE_REWARD = { version: "3.1.0", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
@@ -11,7 +11,26 @@ window.TLR_CATALOG = (function () {
     { id: "polar", name: "❄ 极寒毛绒壮汉鸦", desc: "同时激活伯格套与睿套觉醒的极寒双人共鸣终极形态！", unlockHint: "收藏室同时激活【伯格套】+【睿套】解锁", accent: "#7C66D8", uiIdx: 3 },
     { id: "ninja", name: "🍥 忍者渡鸦", desc: "佩戴忍者护额，背后背负巨型风魔手里剑的暗夜疾风渡鸦！（与海贼/三角洲外观互斥）", unlockHint: "收藏室激活【忍者之神】套装解锁", accent: "#5C86E8", uiIdx: 7 },
     { id: "pirate", name: "🏴‍☠️ 大海贼渡鸦", desc: "头戴传奇红带草帽、身穿路飞经典红背心与黄腰带的航海王渡鸦！（与火影/三角洲外观互斥）", unlockHint: "收藏室激活【大海贼】套装解锁", accent: "#E84C44", uiIdx: 8 },
-    { id: "delta", name: "🪖 特里克渡鸦", desc: "穿上迷你可爱特里克战术头盔、夜视护目镜与胸挂背心的特战渡鸦！（与火影/海贼外观互斥）", unlockHint: "收藏室激活【先打懦夫后打药】套装解锁", accent: "#3E946C", uiIdx: 9 }
+    { id: "delta", name: "🪖 特里克渡鸦", desc: "穿上迷你可爱特里克战术头盔、夜视护目镜与胸挂背心的特战渡鸦！（与火影/海贼外观互斥）", unlockHint: "收藏室激活【先打懦夫后打药】套装解锁", accent: "#3E946C", uiIdx: 9 },
+    { id: "pokemon", name: "⚡ 宝可梦训练家渡鸦", desc: "头戴传奇红白冠军帽、挂着精灵球徽章并环绕金黄十万伏特电光的训练家渡鸦！", unlockHint: "收藏室激活【宝可梦套装】解锁", accent: "#F2BA2A", uiIdx: 10 }
+  ];
+  const LUCKY_CANDLE_PRICE = 60000;
+  const CASINO_CLOSED = true;
+  const PET_COLOR_NAMES = ["经典原色","樱花粉","天空蓝","柠檬黄","薄荷绿","星夜紫"];
+  const PET_SPECIES = [
+    { id: "hajimi", col: 0, name: "哈吉咪", tagline: "圆滚滚粘人小甜猫，走起路来自带BGM！", quotes: ["喵呜～哈吉咪今天也要陪你开大红！","蹭蹭你的手心，顺便看看今天有没有豪华小鱼干～","呼噜呼噜……再摸两下我就给你招来好运！"] },
+    { id: "cyclone_bird", col: 1, name: "旋风鸟", tagline: "头顶三根冲天羽冠的元气疾风小胖鸟！", quotes: ["啾啾！起风了，今天必定一路顺风出奇迹！","呼呼——看我原地旋转三百六十度卖个萌！","羽毛蓬松度 100%，随时准备陪你玩小游戏！"] },
+    { id: "rocket_raccoon", col: 2, name: "火箭浣熊", tagline: "戴着迷你飞行护目镜的鬼机灵小干脆面！", quotes: ["嘿！别动我尾巴，除非你手里拿着海鲜大餐！","护目镜就绪！本天才浣熊带你赢遍全部小游戏！","咔嚓咔嚓……我刚刚悄悄帮你擦亮了展柜哦！"] },
+    { id: "qb_penguin", col: 3, name: "QB企鹅", tagline: "系着小红围巾摇摇晃晃的软萌小企鹅！", quotes: ["企鹅摇摆～今天也要开开心心哒！","围巾系好了，快带我去玩藏零食魔术吧！","啪嗒啪嗒！给你一个凉爽又治愈的企鹅抱抱！"] },
+    { id: "short_ice", col: 4, name: "短皮包冰老弟", tagline: "拎着迷你短款手拿皮包的呆萌酷盖冰老弟！", quotes: ["包虽短，气场足！今天也稳稳拿捏全场！","别看我个子圆嘟嘟，拎着小皮包跑得可快了！","老弟我肚子有点饿了，来份渡鸦营养便当呗？"] },
+    { id: "long_ice", col: 5, name: "长皮包冰老弟", tagline: "提着超气派长款风琴皮包的优雅范儿冰老弟！", quotes: ["长皮包一拎，整条街最靓的冰老弟就是我！","包里装满了好运与星光，今天一定顺风顺水！","讲究生活品质，先来一顿皇家海鲜大餐怎么样？"] }
+  ];
+  const PET_FEEDS = [
+    { id: "feed_snack", name: "手工冻干小零嘴", price: 5000, hunger: 25, exp: 22, mood: 10, affinity: 5, desc: "饱食 +25 · 经验 +22 · 心情 +10 · 亲密 +5" },
+    { id: "feed_bento", name: "渡鸦特制营养便当", price: 18000, hunger: 55, exp: 85, mood: 20, affinity: 12, desc: "饱食 +55 · 经验 +85 · 心情 +20 · 亲密 +12" },
+    { id: "feed_toy", name: "奢华彩虹逗宠礼盒", price: 35000, hunger: 15, exp: 130, mood: 100, affinity: 32, desc: "心情拉满 +100 · 亲密 +32 · 经验 +130 · 饱食 +15" },
+    { id: "feed_feast", name: "皇家星级海鲜大餐", price: 50000, hunger: 100, exp: 280, mood: 40, affinity: 25, desc: "饱食拉满 +100 · 经验 +280 · 心情 +40 · 亲密 +25" },
+    { id: "feed_elixir", name: "黄金成长秘药", price: 120000, hunger: 60, exp: 800, mood: 50, affinity: 45, desc: "极速冲级神器！经验 +800 · 亲密 +45 · 饱食 +60" }
   ];
   const RARITIES = [
     { tier: 0, colorName: "白色", label: "一般", weight: 48.5, cardBg: "#FAF8F3", border: "#A49A8D", badgeBg: "#E8E3D9", badgeText: "#5F564C", boxBody: "#F5F2EC", boxLid: "#E8E3DA", boxRibbon: "#9C9388", glow: "#C4BDB2", dark: false },
@@ -395,7 +414,44 @@ window.TLR_CATALOG = (function () {
     { id: "pk_29", name: "红白精灵球", rarity: 2, price: 168, subtitle: "梦想起点 · 经典红白", flavor: "每个训练家踏上旅途时握在掌心的第一颗红白精灵球，按下中央按钮还会发出清脆咔哒声！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 8, row: 20 },
     { id: "pk_30", name: "超级球", rarity: 2, price: 158, subtitle: "蓝红双翼 · 稳健进阶", flavor: "宝蓝球顶两侧镶着鲜红飞翼造型的实用进阶精灵球，新手村毕业后人手一打的安心之选！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 9, row: 20 },
     { id: "pk_31", name: "可达鸭的头痛冰袋", rarity: 2, price: 138, subtitle: "呆萌降温 · 念力预警", flavor: "印着双手抱头呆萌可达鸭表情的清凉凝胶冰袋，写文档写到头晕脑胀时敷上立刻清醒！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 10, row: 20 },
-    { id: "pk_32", name: "胖丁的麦克风记号笔", rarity: 2, price: 118, subtitle: "催眠神曲 · 慎防画脸", flavor: "外观看似可爱薄荷绿小麦克风，拔开盖子竟是黑色粗头油性记号笔——千万别在它唱歌时睡着！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 11, row: 20 }
+    { id: "pk_32", name: "胖丁的麦克风记号笔", rarity: 2, price: 118, subtitle: "催眠神曲 · 慎防画脸", flavor: "外观看似可爱薄荷绿小麦克风，拔开盖子竟是黑色粗头油性记号笔——千万别在它唱歌时睡着！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 11, row: 20 },
+    { id: "pk_33", name: "妙蛙花的太阳种子盆栽", rarity: 4, price: 1288, subtitle: "光合治愈 · 桌面绿意", flavor: "背上盛开大红花朵的精致微缩盆栽，每天晒晒太阳就能让整个工位充满生机！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 12, row: 20 },
+    { id: "pk_34", name: "水箭龟的双炮水枪", rarity: 4, price: 1328, subtitle: "加农水炮 · 夏日神器", flavor: "复刻水箭龟龟壳双管加农炮的金属涂装水枪，射程十米，清凉暴击！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 13, row: 20 },
+    { id: "pk_35", name: "喷火龙的火焰打火机", rarity: 4, price: 1388, subtitle: "喷射火焰 · 炽热鎏金", flavor: "金属机身雕着展翅喷火龙浮雕，清脆开盖瞬间跃起温暖赤橙火焰！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 14, row: 20 },
+    { id: "pk_36", name: "呆呆兽的尾巴抱枕", rarity: 4, price: 1188, subtitle: "粉嫩软糯 · 摸鱼必备", flavor: "白尖粉身的超软萌呆呆兽大尾巴抱枕，午休抱着它三秒进入深度好梦！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 15, row: 20 },
+    { id: "pk_37", name: "暴鲤龙的赤红逆鳞", rarity: 4, price: 1588, subtitle: "愤怒之湖 · 异色龙鳞", flavor: "闪烁着耀眼赤红光泽的异色暴鲤龙鳞片标本，威严十足、气场非凡！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 16, row: 20 },
+    { id: "pk_38", name: "迷你龙的蜕皮标本", rarity: 4, price: 1428, subtitle: "龙族秘宝 · 晶蓝蜕羽", flavor: "泛着淡蓝珍珠光泽的珍稀迷你龙蜕皮，装裱在玻璃相框里优雅绝伦！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 17, row: 20 },
+    { id: "pk_39", name: "班基拉斯的沙暴沙漏", rarity: 4, price: 1528, subtitle: "扬沙特性 · 翡翠金沙", flavor: "墨绿装甲底座配细密金沙的精致沙漏，翻转时仿佛卷起微型沙漠风暴！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 0, row: 21 },
+    { id: "pk_40", name: "巨金怪的四臂磁铁底座", rarity: 4, price: 1568, subtitle: "超级电脑 · 钢铁磁浮", flavor: "银蓝金属十字纹磁悬浮展示底座，摆上任意小摆件都能稳稳悬浮旋转！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 1, row: 21 },
+    { id: "pk_41", name: "烈咬陆鲨的流线背鳍模型", rarity: 4, price: 1588, subtitle: "神奥准神 · 音速破风", flavor: "深蓝配红金的流线型鲨鳍雕塑，放书桌上瞬间感觉工作效率提升至音速！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 2, row: 21 },
+    { id: "pk_42", name: "沙奈朵的守护水晶球", rarity: 4, price: 1488, subtitle: "超能守护 · 温润星辉", flavor: "内部封存一朵粉绿光晕的纯净水晶球，据说能感应主人的喜怒并带来平静！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 3, row: 21 },
+    { id: "pk_43", name: "仙子伊布的缎带蝴蝶结", rarity: 4, price: 1368, subtitle: "妖精系 · 粉蓝丝带", flavor: "粉白蓝三色丝绸精工缝制的飘逸蝴蝶结，轻轻一系仿佛自带温柔治愈光环！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 4, row: 21 },
+    { id: "pk_44", name: "月亮伊布的暗夜月环灯", rarity: 4, price: 1468, subtitle: "夜光圆环 · 静谧黑金", flavor: "漆黑机身嵌入发光金黄圆环的床头小夜灯，夜晚亮起时温柔又神秘！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 5, row: 21 },
+    { id: "pk_45", name: "太阳伊布的晨曦红宝石发夹", rarity: 4, price: 1468, subtitle: "预知未来 · 额间红宝", flavor: "淡紫银饰镶嵌一颗璀璨圆润红宝石的精致发夹，晨光下闪耀梦幻光彩！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 6, row: 21 },
+    { id: "pk_46", name: "谜拟Q的破旧皮卡丘布偶", rarity: 4, price: 1388, subtitle: "画皮守护 · 略显潦草", flavor: "歪歪扭扭用蜡笔画着红脸颊的可爱破布偶，虽然有点神秘但超级想和你交朋友！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 7, row: 21 },
+    { id: "pk_47", name: "索罗亚克的幻影面具", rarity: 4, price: 1428, subtitle: "幻觉大师 · 黑红鬓毛", flavor: "黑红交织的狐狸假面工艺品，戴上它仿佛连自己都能变成全场最酷的大佬！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 8, row: 21 },
+    { id: "pk_48", name: "波克比的幸运彩蛋壳", rarity: 4, price: 1268, subtitle: "挥指神技 · 红蓝三角", flavor: "印着经典红蓝三角几何花纹的陶瓷幸运蛋摆件，传说装满幸福就能带来好运！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 9, row: 21 },
+    { id: "pk_49", name: "梦幻岛的秘传学习机01", rarity: 4, price: 1228, subtitle: "居合斩 · 闪亮光盘", flavor: "折射虹彩金属光泽的经典秘传光盘，装进电脑里仿佛能一刀斩断所有难题！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 10, row: 21 },
+    { id: "pk_50", name: "华蓝市自行车兑换券", rarity: 4, price: 1688, subtitle: "百万神券 · 奇迹省钱", flavor: "当年价值一百万宝可币的传奇兑换券，拿着它去华蓝市直接免费提车！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 11, row: 21 },
+    { id: "pk_51", name: "纪念球礼盒", rarity: 4, price: 1288, subtitle: "纯白红腰 · 珍贵纪念", flavor: "每买十颗精灵球才送一颗的纯白红线纪念球典藏礼盒，收藏家心头好！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 12, row: 21 },
+    { id: "pk_52", name: "进化奇石吊坠", rarity: 4, price: 1488, subtitle: "双防暴涨 · 紫晶辉石", flavor: "散发柔和淡紫光晕的椭圆形奇石吊坠，佩戴后心态防御力直接翻倍！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 13, row: 21 },
+    { id: "pk_53", name: "帝牙卢卡的金刚宝玉", rarity: 5, price: 4588, subtitle: "时间之神 · 湛蓝钻石", flavor: "如时间凝结而成的湛蓝切割神钻，光影流转间仿佛能听见时光齿轮的回响！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 14, row: 21 },
+    { id: "pk_54", name: "帕路奇亚的白玉宝珠", rarity: 5, price: 4588, subtitle: "空间之神 · 绯白明珠", flavor: "泛着温润粉白霞光的空间神珠，据说握紧它连办公室到家的距离都会变短！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 15, row: 21 },
+    { id: "pk_55", name: "骑拉帝纳的白金宝玉", rarity: 5, price: 4688, subtitle: "反转世界 · 暗金神玉", flavor: "黑金底色中悬浮着猩红流光的白金宝玉，散发着来自反转世界的深邃威压！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 16, row: 21 },
+    { id: "pk_56", name: "达克莱伊的新月之羽", rarity: 5, price: 4288, subtitle: "暗夜噩梦 · 黑红新月", flavor: "漆黑如墨却镶着绯红边缘的新月神羽，酷炫凌厉，专治各种失眠胡思乱想！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 17, row: 21 },
+    { id: "pk_57", name: "克雷色利亚的满月之羽", rarity: 5, price: 4288, subtitle: "美梦守护 · 粉金月辉", flavor: "流淌着淡粉与暖金柔和星芒的满月之羽，放在枕边每晚都能做甜甜的好梦！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 0, row: 22 },
+    { id: "pk_58", name: "拉帝欧斯与拉帝亚斯心之水滴", rarity: 5, price: 4388, subtitle: "水都守护 · 红蓝心晶", flavor: "晶莹剔透的泪滴状神圣宝石，内部交织着蔚蓝与绯红双色温柔灵魂之光！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 1, row: 22 },
+    { id: "pk_59", name: "基拉祈的千年许愿星签", rarity: 5, price: 4188, subtitle: "千年苏醒 · 祈愿金星", flavor: "写满美好愿望的青蓝许愿纸签与金色星饰，据说每逢星夜就能实现一个心愿！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 2, row: 22 },
+    { id: "pk_60", name: "赛尔比的时间森林沙漏", rarity: 5, price: 3988, subtitle: "森林守护 · 翠绿时光", flavor: "以古老藤蔓与透明水晶打造的翠绿沙漏，沙粒竟会逆着重力缓缓向上飘浮！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 3, row: 22 },
+    { id: "pk_61", name: "哲尔尼亚斯的生命鹿角雕像", rarity: 5, price: 4488, subtitle: "生命之神 · 七彩圣角", flavor: "镶嵌七彩宝石的优雅金色鹿角工艺雕像，为整间收藏室注入源源不断的生命力！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 4, row: 22 },
+    { id: "pk_62", name: "苍响的朽剑模型", rarity: 5, price: 4488, subtitle: "伽勒尔英雄 · 妖精王剑", flavor: "鎏金青蓝涂装的传说王者之剑模型，摆在展柜中央瞬间镇场气势拉满！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 5, row: 22 },
+    { id: "pk_63", name: "奈克洛兹玛的究极光辉棱镜", rarity: 6, price: 6888, subtitle: "究极之光 · 炽金棱晶", flavor: "由纯粹光辉凝聚的多面黑金棱镜，折射出耀眼夺目的究极爆发七彩圣光！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 6, row: 22 },
+    { id: "pk_64", name: "无极汰那的极巨化能量核", rarity: 6, price: 7288, subtitle: "极巨风暴 · 猩红核心", flavor: "不断脉动着深红与暗紫极巨化光纹的神秘核心球，能量读数直接突破表盘！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 7, row: 22 },
+    { id: "pk_65", name: "密勒顿的未来闪电车模", rarity: 6, price: 6688, subtitle: "未来神兽 · 赛博电光", flavor: "紫银流线配发光霓虹蓝车轮的酷炫未来机车模型，科幻感直接拉到顶峰！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 8, row: 22 },
+    { id: "pk_66", name: "故勒顿的古代羽毛冠冕", rarity: 6, price: 6688, subtitle: "古代神兽 · 炽红羽冠", flavor: "白红金三色华丽飞羽打造的原始王者冠冕，象征着远古帕底亚的澎湃热血！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 9, row: 22 },
+    { id: "pk_67", name: "闪光喷火龙典藏手办", rarity: 6, price: 5888, subtitle: "异色黑龙 · 限量手办", flavor: "1:7 限量精涂的漆黑异色喷火龙典藏手办，暗红翼膜配炙热尾焰帅炸全场！", theme: "手办", excludeDrops: false, casinoExclusive: false, col: 10, row: 22 },
+    { id: "pk_68", name: "创世之笛（天界之笛）", rarity: 7, price: 24888, subtitle: "遗留圣器 · 召唤创世", flavor: "纯白鎏金雕琢的神圣天界之笛，传闻在枪之柱吹响它的旋律即可开启通往创世神殿的阶梯！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 11, row: 22 },
+    { id: "pk_69", name: "究极异兽大师球·黑金版", rarity: 7, price: 20888, subtitle: "究极遗留 · 黑金捕神", flavor: "融合究极球蓝金几何光环与大师球至高工艺的绝世黑金精灵球，收藏界巅峰至宝！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 12, row: 22 }
   ];
   const V1_CODEX_IDS = ["w_01","w_02","w_03","w_04","w_05","w_06","w_07","w_08","w_09","w_10","w_11","w_12","w_13","w_14","w_15","w_16","w_17","w_18","w_19","w_20","w_21","w_22","w_23","w_24","w_25","w_26","w_27","w_28","w_29","w_30","w_31","w_32","w_33","w_34","w_35","w_36","w_37","w_38","w_39","g_01","g_02","g_03","g_04","g_05","g_06","g_07","g_08","g_09","g_10","g_11","g_12","g_13","g_14","g_15","g_16","g_17","g_18","g_19","g_20","g_21","g_22","g_23","b_01","b_02","b_03","b_04","b_05","b_06","b_07","b_08","b_09","b_10","b_11","b_12","b_13","b_14","b_15","b_16","b_17","b_18","b_19","b_20","b_21","b_22","b_23","b_24","b_25","b_26","b_27","b_28","b_29","p_01","p_02","p_03","p_04","p_05","p_06","p_07","p_08","p_09","p_10","p_11","p_12","p_13","p_14","p_15","p_16","p_17","p_18","p_19","p_20","p_21","p_22","p_23","p_24","p_25","p_26","p_27","p_28","p_29","p_30","p_31","o_01","o_02","o_03","o_04","o_05","o_06","o_07","o_08","o_09","o_10","o_11","o_12","o_13","o_14","o_15","o_16","o_17","o_18","o_19","o_20","o_21","o_22","o_23","o_24","o_25","o_26","r_01","r_02","r_03","r_04","r_05","r_06","r_07","r_08","r_09","r_10","r_11","r_12","r_13","r_14","r_15","r_16","r_17","r_18","k_01","k_02","k_03","k_04","k_05","k_06","k_07","k_08","k_09","k_10","k_11","k_12","k_13","k_14","k_15","k_16","k_17","k_18","d_01","d_02","d_03","d_04","d_05","d_06","d_07","d_08","d_09","d_10","t_00","t_01","t_02","t_03","t_04","t_05","t_06","t_07","t_08","t_09","t_10","t_11","t_12","t_13","t_14","t_15","t_16","t_17","t_18","t_19","t_20","t_21","k_19","b_30","b_31","b_32","b_33","b_34","b_35","b_36","b_37","b_38","b_39","p_32","p_33","p_34","p_35","p_36","p_37","r_19","r_20","r_21","r_22","r_23","k_20","k_21","d_11","tw_01","tw_02","tw_03","tw_04","tw_05","tw_06","tw_07","tw_08","tw_09","tw_10","tw_11","tw_12","tw_13","tw_14","tc_01","tc_02","tc_03","tc_04","tc_05","tc_06","tc_07","tc_08","tc_09","tc_10","tc_11","tc_12","tc_13","tc_14","ts_01","ts_02","ts_03","ts_04","ts_05","ts_06","ts_07","ts_08","ts_09","ts_10","ts_11","ts_12","ts_13","ts_14","tp_01","tp_02","tp_03","tp_04","tp_05","tp_06","tp_07","tp_08","tp_09","tp_10","tp_11","tp_12","tp_13","tp_14"];
   const CASINO_EXCLUSIVE_IDS = ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"];
@@ -434,7 +490,8 @@ window.TLR_CATALOG = (function () {
     { id: "casino_king_set", name: "暗夜赌城 · 赌场之王", mult: 4.4, itemIds: ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"], bonus: "4.4x 至尊战力 · 赌场筹码收益额外 +15%，橱窗每 3 次刷新必出赌场限定物品！", npc: "../assets/npc_hippo.jpg", lore: "集齐河马、秃鹫、响尾蛇、白鸽的全部 9 件赌场限定传奇秘宝，加冕暗夜赌城唯一君主！", aura: "#DAA834" },
     { id: "ninja_god_set", name: "忍界传奇 · 忍者之神", mult: 2, itemIds: ["p_38","p_39","p_40","p_47","o_29","r_24","r_28","k_28"], bonus: "2.0x 战力 · 激活【忍者渡鸦】专属形象（佩戴忍者护额 + 背后巨型风魔手里剑），点击小渡鸦随时换装！", npc: null, lore: "集齐全部 8 件火影忍者传奇信物（含佐助的发带、写轮眼、尾兽玉等），觉醒忍界之神查克拉！", aura: "#5C86E8" },
     { id: "pirate_king_set", name: "伟大航路 · 大海贼", mult: 2, itemIds: ["p_41","p_42","p_43","o_27","o_28","o_32","r_25","k_29"], bonus: "2.0x 战力 · 激活【大海贼渡鸦】专属形象（佩戴草帽 + 身穿路飞经典装扮，与火影/三角洲外观互斥）！", npc: null, lore: "集齐全部 8 件海贼王传奇珍宝（含路飞的草帽、黄金梅利号、橡胶果实、三代鬼彻等），驶向拉夫德鲁！", aura: "#E84C44" },
-    { id: "delta_ops_set", name: "三角洲行动 · 先打懦夫后打药", mult: 2, itemIds: ["p_44","p_45","p_46","o_30","o_31","r_26","r_27","d_12","k_30","k_31","k_32","d_13"], bonus: "2.0x 战力 · 激活【特里克渡鸦】专属外观（迷你可爱特里克战术套装，与火影/海贼外观互斥），点击小渡鸦换装！", npc: null, lore: "集齐全部 12 件三角洲行动传奇装备（含宸的探测箭、皓的C4、睿的黑烟、绝密入场券、曼德尔砖等），全图撤离！", aura: "#389870" }
+    { id: "delta_ops_set", name: "三角洲行动 · 先打懦夫后打药", mult: 2, itemIds: ["p_44","p_45","p_46","o_30","o_31","r_26","r_27","d_12","k_30","k_31","k_32","d_13"], bonus: "2.0x 战力 · 激活【特里克渡鸦】专属外观（迷你可爱特里克战术套装，与火影/海贼外观互斥），点击小渡鸦换装！", npc: null, lore: "集齐全部 12 件三角洲行动传奇装备（含宸的探测箭、皓的C4、睿的黑烟、绝密入场券、曼德尔砖等），全图撤离！", aura: "#389870" },
+    { id: "pokemon_master_set", name: "宝可梦联盟 · 宝可梦套装", mult: 5, itemIds: ["pk_01","pk_02","pk_03","pk_04","pk_05","pk_06","pk_07","pk_08","pk_09","pk_10","pk_11","pk_12","pk_13","pk_14","pk_15","pk_16","pk_17","pk_18","pk_19","pk_20","pk_21","pk_22","pk_23","pk_24","pk_25","pk_26","pk_27","pk_28","pk_29","pk_30","pk_31","pk_32","pk_33","pk_34","pk_35","pk_36","pk_37","pk_38","pk_39","pk_40","pk_41","pk_42","pk_43","pk_44","pk_45","pk_46","pk_47","pk_48","pk_49","pk_50","pk_51","pk_52","pk_53","pk_54","pk_55","pk_56","pk_57","pk_58","pk_59","pk_60","pk_61","pk_62","pk_63","pk_64","pk_65","pk_66","pk_67","pk_68","pk_69"], bonus: "5.0x 至尊战力 · 合成成功率额外 +10% · 激活【⚡ 宝可梦训练家渡鸦】专属外观，点击小渡鸦换装！", npc: null, lore: "集齐全部 69 件宝可梦传奇藏品（从红白精灵球、关都徽章到大师球与创世之笛），加冕最强宝可梦训练家！", aura: "#F2B82A" }
   ];
   const ITEM_BY_ID = {};
   const ITEMS_BY_RARITY = [[],[],[],[],[],[],[],[]];
@@ -463,8 +520,21 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.1.0",
+      date: "重磅大更新",
+      title: "渡鸦宠物乐园 · 宝可梦套装(69件) · 幸运蜡烛 & 跨品强化合成",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "宝可梦藏品再增 37 件（图鉴 409 件！）：20 金、10 红、5 粉限定、2 黑遗留！集齐全部 69 件激活【宝可梦套装】：5.0x 战力 + 10% 合成成功率 +【⚡ 宝可梦训练家渡鸦】外观！",
+        "全新【🐾 宠物乐园】上线：开礼盒有小概率掉宠物蛋，1 小时自然孵化（80,000 币直接破壳），随机孵出 6 种多色超萌宠物（哈吉咪/旋风鸟/火箭浣熊/QB企鹅/短皮包冰老弟/长皮包冰老弟），支持豪华高价饲料喂养成长与 3 款互动小游戏！",
+        "商店第 4 格新增特殊道具【🕯 幸运蜡烛】（60,000 币，与龙鳞/怀表互斥）：合成时启用可使下一次强化合成 100% 必定成功！",
+        "开放已强化物品与同品质不同名物品合成：成功随机产出同品质强化珍品！",
+        "🚧 渡鸦大赌场暂时休业整顿（老存档在局筹码与抵押品已自动 1:1 无损退还）。"
+      ]
+    },
+    {
       version: "v3.0.8",
-      date: "最新热修",
+      date: "历史更新",
       title: "收藏室套装展柜扩容至 300 格（手办展柜 36 格）",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [
@@ -669,5 +739,5 @@ window.TLR_CATALOG = (function () {
       ]
     }
   ];
-  return { APP_VERSION, SHEET_COLS, SHEET_ROWS, CURRENT_UPDATE_REWARD, RAVEN_SKINS, RARITIES, ITEMS, V1_CODEX_IDS, CASINO_EXCLUSIVE_IDS, DAILY_QUESTS, ROLE_SETS, ITEM_BY_ID, ITEMS_BY_RARITY, TAROT_IDS, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ANNOUNCEMENTS };
+  return { APP_VERSION, SHEET_COLS, SHEET_ROWS, CURRENT_UPDATE_REWARD, RAVEN_SKINS, LUCKY_CANDLE_PRICE, CASINO_CLOSED, PET_COLOR_NAMES, PET_SPECIES, PET_FEEDS, RARITIES, ITEMS, V1_CODEX_IDS, CASINO_EXCLUSIVE_IDS, DAILY_QUESTS, ROLE_SETS, ITEM_BY_ID, ITEMS_BY_RARITY, TAROT_IDS, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ANNOUNCEMENTS };
 })();

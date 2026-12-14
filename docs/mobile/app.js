@@ -59,7 +59,7 @@
   }
 
   function uiSpriteHtml(idx, size, silhouette) {
-    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${10 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
+    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${13 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
   }
 
   function getRavenSpriteIdx(sc) {
@@ -70,6 +70,7 @@
     if (skinId === 'ninja') return 7;
     if (skinId === 'pirate') return 8;
     if (skinId === 'delta') return 9;
+    if (skinId === 'pokemon') return 10;
     return 0;
   }
 
@@ -149,7 +150,16 @@
     }
 
     const bCas = document.getElementById('badgeCasino');
-    if (bCas) bCas.classList.toggle('hidden', !(d.Casino && d.Casino.InSession));
+    if (bCas) {
+      if (CAT.CASINO_CLOSED) { bCas.textContent = '休'; bCas.classList.remove('hidden'); }
+      else { bCas.textContent = '赌'; bCas.classList.toggle('hidden', !(d.Casino && d.Casino.InSession)); }
+    }
+    const btnPets = document.getElementById('btnPets');
+    if (btnPets && engine.getReadyEggCount) {
+      const rEgg = engine.getReadyEggCount();
+      const tEgg = (d.Pets && d.Pets.Eggs && d.Pets.Eggs.length) || 0;
+      btnPets.textContent = rEgg > 0 ? `🐾 宠物(破!)` : (tEgg > 0 ? `🐾 宠物(${tEgg})` : '🐾 宠物');
+    }
 
     const btnNotice = document.getElementById('btnNotice');
     btnNotice.classList.toggle('unread', engine.hasUnseenNotice() || !engine.isCurrentRewardClaimed());
@@ -320,7 +330,8 @@
     if (ui.tab === 'gifts') renderGifts(main);
     else if (ui.tab === 'warehouse') renderWarehouse(main);
     else if (ui.tab === 'shop') renderShopOrSlot(main);
-    else if (ui.tab === 'casino' && window.TLR_CASINO_UI) window.TLR_CASINO_UI.renderCasinoTab(main, engine, getCasinoHelpers());
+    else if (ui.tab === 'casino' && window.TLR_CASINO_UI) window.TLR_CASINO_UI.renderCasinoTab(main, engine, Object.assign(getCasinoHelpers(), { openPetsTab: () => { ui.tab = 'pets'; render(); } }));
+    else if (ui.tab === 'pets' && window.TLR_PETS_UI) window.TLR_PETS_UI.renderPetsTab(main, engine, getCasinoHelpers());
     else if (ui.tab === 'forge') renderForgeOrSynth(main);
     else if (ui.tab === 'showcase') renderShowcaseOrCodex(main);
     main.querySelectorAll('.btn-open-pink-voucher').forEach((el) => { el.onclick = showPinkVoucherModal; });
@@ -466,7 +477,8 @@
               showItemRevealModal(res.bonusItem, 0, true, res.bonusIsNew, false, null, null, '★ 睿套双倍附赠');
             }
           });
-          if (res.shopRefreshed) showToast('已满 50 盒，商店货架已自动更新！');
+          if (res.droppedPetEgg) showToast('🥚 惊喜掉落【神秘宠物蛋】！快去顶部【🐾 宠物】孵化吧！');
+          else if (res.shopRefreshed) showToast('已满 50 盒，商店货架已自动更新！');
           render();
         }, 220);
       };
@@ -476,11 +488,12 @@
         const list = engine.openAllBoxes();
         if (list.length === 0) return;
         const scNow = engine.evaluateShowcase();
-        let best = 0, newCnt = 0, bonusCnt = 0;
+        let best = 0, newCnt = 0, bonusCnt = 0, eggCnt = 0;
         const flat = [];
         list.forEach((r) => {
           if (r.item.rarity > best) best = r.item.rarity;
           if (r.isNew) newCnt++;
+          if (r.droppedPetEgg) eggCnt++;
           flat.push({ item: r.item, isNew: r.isNew, rui: false });
           if (r.ruiDouble && r.bonusItem) {
             bonusCnt++;
@@ -490,11 +503,12 @@
           }
         });
         if (engine.data.Settings.EnableSound) audio.playOpen(best, scNow.HasHaoSet, scNow.HasRuiSet);
+        if (eggCnt > 0) showToast(`🥚 一键拆盒惊喜掉落 ${eggCnt} 枚【神秘宠物蛋】！快去【🐾 宠物】孵化！`);
         flat.sort((a, b) => b.item.rarity - a.item.rarity || b.item.price - a.item.price);
         openModal(`
           <h3 style="font-size:16px;margin-bottom:6px;">🎁 一键拆盒收获清单</h3>
           <div style="font-size:12.5px;color:var(--ink-sub);margin-bottom:10px;">
-            共拆开 <b>${list.length}</b> 个礼盒，收获 <b>${flat.length}</b> 件藏品${bonusCnt ? `（含睿套双倍 +${bonusCnt}）` : ''}，新收录图鉴 <b>${newCnt}</b> 件！
+            共拆开 <b>${list.length}</b> 个礼盒，收获 <b>${flat.length}</b> 件藏品${bonusCnt ? `（含睿套双倍 +${bonusCnt}）` : ''}，新收录图鉴 <b>${newCnt}</b> 件！${eggCnt ? `<br/><span style="color:#E65C00;font-weight:800;">🥚 额外掉落神秘宠物蛋 ×${eggCnt}！</span>` : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow-y:auto;margin-bottom:12px;">
             ${flat.slice(0, 24).map((x) => {
@@ -722,24 +736,25 @@
               return `<div class="item-card" style="background:var(--sub);border-color:var(--border);justify-content:center;">
                 <div class="top-row"><span class="tag-mini" style="background:#E0DAD0;color:var(--ink-sub);">特殊道具</span></div>
                 <div style="font-size:15px;font-weight:900;color:var(--ink-sub);margin:14px 0 4px;">空空如也</div>
-                <div class="item-sub">刷新几率出龙鳞或怀表</div>
+                <div class="item-sub">刷新几率出龙鳞/怀表/蜡烛</div>
                 <button class="btn btn-xs btn-muted" style="width:100%;margin-top:10px;" disabled>空空如也</button>
               </div>`;
             }
             const isW = spType === 2;
-            const cost = isW ? ENG.REGRET_WATCH_PRICE : ENG.DRAGON_SCALE_PRICE;
-            const owned = isW ? (d.RegretWatchCount || 0) : (d.DragonScaleCount || 0);
+            const isC = spType === 3;
+            const cost = isC ? ENG.LUCKY_CANDLE_PRICE : (isW ? ENG.REGRET_WATCH_PRICE : ENG.DRAGON_SCALE_PRICE);
+            const owned = isC ? (d.LuckyCandleCount || 0) : (isW ? (d.RegretWatchCount || 0) : (d.DragonScaleCount || 0));
             const avail = !bought;
-            return `<div class="item-card" style="background:${avail ? (isW ? '#ECE8FA' : '#E8F8F2') : 'var(--sub)'};border-color:${avail ? (isW ? '#7C54C6' : '#38947C') : 'var(--border)'};">
+            return `<div class="item-card" style="background:${avail ? (isC ? '#FFF6E0' : (isW ? '#ECE8FA' : '#E8F8F2')) : 'var(--sub)'};border-color:${avail ? (isC ? '#E49824' : (isW ? '#7C54C6' : '#38947C')) : 'var(--border)'};">
               <div class="top-row">
-                <span class="tag-mini" style="background:${isW ? '#DDD2F8' : '#CCEFE2'};color:${isW ? '#5834A2' : '#1E6654'};">${isW ? '时光撤回' : '锻造保护'}</span>
+                <span class="tag-mini" style="background:${isC ? '#FEE8B2' : (isW ? '#DDD2F8' : '#CCEFE2')};color:${isC ? '#9C540C' : (isW ? '#5834A2' : '#1E6654')};">${isC ? '合成必成' : (isW ? '时光撤回' : '锻造保护')}</span>
                 <span style="font-size:10.5px;font-weight:800;color:var(--ink-sub);">持有 ${owned}</span>
               </div>
-              ${uiSpriteHtml(isW ? 6 : 4, 52)}
-              <div class="item-name">${isW ? '悔恨的怀表' : '开裂的龙鳞'}</div>
-              <div class="item-sub">${isW ? '撤回上次失败锻造/合成' : '锻造失败防碎保底'}</div>
+              ${uiSpriteHtml(isC ? 11 : (isW ? 6 : 4), 52)}
+              <div class="item-name">${isC ? '🕯 幸运蜡烛' : (isW ? '悔恨的怀表' : '开裂的龙鳞')}</div>
+              <div class="item-sub">${isC ? '下次强化合成100%成功' : (isW ? '撤回上次失败锻造/合成' : '锻造失败防碎保底')}</div>
               <button class="btn btn-xs ${avail && d.Coins >= cost ? 'btn-leaf' : 'btn-muted'}" style="width:100%;margin-top:8px;" id="btnBuyScale" ${bought ? 'disabled' : ''}>
-                ${bought ? '已购入' : `购买 · ${cost} 币`}
+                ${bought ? '已购入' : `购买 · ${cost.toLocaleString()} 币`}
               </button>
             </div>`;
           })()}
@@ -1204,11 +1219,12 @@
     const firstSlot = ui.synthSlots[0] || null;
     const slotTier = firstSlot ? CAT.ITEM_BY_ID[firstSlot.ItemId].rarity : null;
     const hasAnyEnhanced = ui.synthSlots.some((s) => (s.EnhanceLevel || 0) > 0);
-    const lockItemId = hasAnyEnhanced && firstSlot ? firstSlot.ItemId : null;
     const allSame = ui.synthSlots.length === 3 && ui.synthSlots[0].ItemId === ui.synthSlots[1].ItemId && ui.synthSlots[1].ItemId === ui.synthSlots[2].ItemId;
-    const isEnhancedMode = ui.synthSlots.length === 3 && hasAnyEnhanced && allSame;
+    const isEnhancedMode = ui.synthSlots.length === 3 && hasAnyEnhanced;
     const sumTargetLv = ui.synthSlots.reduce((acc, s) => acc + Math.max(1, s.EnhanceLevel || 0), 0);
-    const enhRate = engine.getEffectiveEnhancedSynthSuccessChance(sumTargetLv);
+    const candleCnt = engine.data.LuckyCandleCount || 0;
+    const candleOn = !!(ui.useLuckyCandle && candleCnt > 0);
+    const enhRate = candleOn ? 100 : engine.getEffectiveEnhancedSynthSuccessChance(sumTargetLv);
     const isTwoStarSame = !hasAnyEnhanced && slotTier !== null && slotTier >= 4 && allSame;
     const isPinkTwoStar = !hasAnyEnhanced && slotTier === 6 && ui.synthSlots.length === 3;
     const ready = ui.synthSlots.length === 3 && (isEnhancedMode || (!hasAnyEnhanced && (isTwoStarSame || isPinkTwoStar || (slotTier !== null && slotTier < 7))));
@@ -1226,9 +1242,6 @@
       }
       if (ui.synthFilter >= 0 && it.rarity !== ui.synthFilter) return;
       if (slotTier !== null && it.rarity !== slotTier) return;
-      if (lockItemId && it.id !== lockItemId) return;
-      // 若已放入普通品，选择已强化品时必须与已有槽位全部同名
-      if ((ov.EnhanceLevel || 0) > 0 && ui.synthSlots.length > 0 && !ui.synthSlots.every((s) => s.ItemId === it.id)) return;
       mats.push(ov);
     });
     mats.sort((a, b) => {
@@ -1293,6 +1306,7 @@
           <button class="btn btn-sm btn-gold" id="btnSynAuto">自动选3件</button>
           <button class="btn btn-sm btn-muted" id="btnSynClr">清空</button>
         </div>
+        <button class="btn btn-xs ${candleOn ? 'btn-gold' : 'btn-muted'}" style="width:100%;margin-top:6px;" id="btnSynCandle">🕯 幸运蜡烛（持有 ${candleCnt} 根）· ${candleOn ? '✓ 已启用(下次强化合成100%必成!)' : '点击启用'}</button>
       </div>
       <div class="card" style="padding:10px;">${renderRarityFilters(ui.synthFilter, 'syn')}</div>
       <div class="item-grid">
@@ -1341,10 +1355,17 @@
       }
       showToast('没有凑满 3 件的同品质普通材料');
     };
+    document.getElementById('btnSynCandle').onclick = () => {
+      if ((engine.data.LuckyCandleCount || 0) <= 0) { ui.useLuckyCandle = false; showToast('当前没有「🕯 幸运蜡烛」（商店第4格 60,000 币刷新）'); return; }
+      ui.useLuckyCandle = !ui.useLuckyCandle;
+      showToast(ui.useLuckyCandle ? '🕯 已启用幸运蜡烛：下次强化合成 100% 必定成功！' : '已取消启用幸运蜡烛');
+      render();
+    };
     document.getElementById('btnSynGo').onclick = () => {
-      const r = engine.synthesizeSlots(ui.synthSlots.slice());
+      const r = engine.synthesizeSlots(ui.synthSlots.slice(), !!(ui.useLuckyCandle && (engine.data.LuckyCandleCount || 0) > 0));
       if (!r.executed) { showToast(r.message); return; }
       ui.synthSlots = [];
+      ui.useLuckyCandle = false;
       if (r.ok && r.item) {
         if (engine.data.Settings.EnableSound) audio.playOpen(r.item.rarity, false, false);
         showToast(r.message);
@@ -1360,7 +1381,7 @@
   // ==================== Tab 5: 收藏室（展柜 + 手办柜 + 9大套装）+ 博物图鉴 ====================
   function renderShowcaseOrCodex(main) {
     const sc = engine.evaluateShowcase();
-    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasLaoBing3, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet, sc.HasCasinoKingSet, sc.HasNinjaGodSet, sc.HasPirateKingSet, sc.HasDeltaOpsSet].filter(Boolean).length;
+    const activeSets = [sc.HasLaoBing1, sc.HasLaoBing2, sc.HasLaoBing3, sc.HasHaoSet, sc.HasChenSet, sc.HasBogeSet, sc.HasRuiSet, sc.HasPengSet, sc.HasCabbageSet, sc.HasGoldSet, sc.HasTarotClubSet, sc.HasCasinoKingSet, sc.HasNinjaGodSet, sc.HasPirateKingSet, sc.HasDeltaOpsSet, sc.HasPokemonSet].filter(Boolean).length;
     const subBar = `
       <div class="subtabs" style="gap:4px;">
         <button class="subtab${ui.showcaseSub === 'cabinet' ? ' active' : ''}" data-scsub="cabinet" style="font-size:11px;padding:7px 2px;">展柜(${sc.NormalItemCount})</button>
@@ -1996,6 +2017,8 @@
 
   function init() {
     // 绑定顶栏与底栏
+    const btnPets = document.getElementById('btnPets');
+    if (btnPets) btnPets.onclick = () => { ui.tab = 'pets'; render(); };
     const btnDaily = document.getElementById('btnDaily');
     if (btnDaily && window.TLR_CASINO_UI) btnDaily.onclick = () => window.TLR_CASINO_UI.showDailyQuestsModal(engine, getCasinoHelpers());
     const btnAch = document.getElementById('btnAchievements');

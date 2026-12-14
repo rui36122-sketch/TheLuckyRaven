@@ -1084,6 +1084,22 @@
   }
 
   function renderCasinoTab(main, engine, h) {
+    if (CAT.CASINO_CLOSED) {
+      main.innerHTML = `
+        <div class="card" style="background:linear-gradient(145deg,#2E1524,#1A0D18);border:2px solid #E4B244;color:#FFF0D6;text-align:center;padding:24px 16px;">
+          <div style="font-size:28px;margin-bottom:8px;">🚧</div>
+          <div style="font-size:16px;font-weight:900;color:#FFE286;">渡鸦大赌场 · 暂时休业整顿中</div>
+          <div style="font-size:12.5px;color:#E6CCD4;margin-top:10px;line-height:1.65;">
+            四位庄家正在接受渡鸦工坊停业整改。<br/>
+            您原有的赌场筹码与抵押藏品，均已自动 1:1 无损全额退还至仿真币与仓库！<br/>
+            欢迎前往全新开放的【🐾 宠物乐园】孵化可爱萌宠、畅玩互动小游戏！
+          </div>
+          <button class="btn btn-coral" style="width:100%;margin-top:16px;" id="btnCasGoPets">🐾 前往渡鸦宠物乐园</button>
+        </div>`;
+      const b = document.getElementById('btnCasGoPets');
+      if (b && h.openPetsTab) b.onclick = () => h.openPetsTab();
+      return;
+    }
     const cas = engine._ensureCasino();
     const sc = engine.evaluateShowcase();
     if (!cas.InSession) {
