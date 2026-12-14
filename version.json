@@ -1,5 +1,5 @@
 {
-  "version": "3.0.8",
-  "notes": "紧急热修：收藏室套装展柜扩容至 300 格（手办展柜扩容至 36 格），彻底解决全部 15 大套装组件总数(172件)超出旧 160 格上限导致提示套装展柜已满的问题！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.0.8/TheLuckyRaven_Update.zip"
+  "version": "3.1.0",
+  "notes": "1. 宝可梦藏品再增37件(图鉴409件)，集齐全部69件激活【宝可梦套装】(5x战力+10%合成率+宝可梦训练家渡鸦)！2. 全新【宠物乐园】上线：开盒掉宠物蛋(1h孵化/80000币直破)，6种可爱多色萌宠(哈吉咪/旋风鸟/火箭浣熊/QB企鹅/短长皮包冰老弟)+豪华饲料+3款互动小游戏！3. 商店新增【幸运蜡烛】(60000币·下次合成必成)，开放已强化不同名同品质随机合成！4. 赌场暂时关闭整顿(筹码与抵押品已无损全额退还)。",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.1.0/TheLuckyRaven_Update.zip"
 }
