@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.1.0 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.2.0 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.1.0";
+  const APP_VERSION = "3.2.0";
   const SHEET_COLS = 18;
-  const SHEET_ROWS = 23;
-  const CURRENT_UPDATE_REWARD = { version: "3.1.0", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const SHEET_ROWS = 33;
+  const CURRENT_UPDATE_REWARD = { version: "3.2.0", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
@@ -16,14 +16,23 @@ window.TLR_CATALOG = (function () {
   ];
   const LUCKY_CANDLE_PRICE = 60000;
   const CASINO_CLOSED = true;
+  const PET_SHEET_COLS = 6;
+  const PET_SHEET_ROWS = 46;
+  const PET_MAX_ADOPTED = 10;
+  const PET_STAGE_NAMES = ["幼年体","成长体","完全体","究极进化体","终极进化体"];
+  const PET_EVO_REQ_LEVELS = [1,3,6,10,15];
+  const PET_EVO_COSTS = [0,15000,45000,100000,250000];
   const PET_COLOR_NAMES = ["经典原色","樱花粉","天空蓝","柠檬黄","薄荷绿","星夜紫"];
   const PET_SPECIES = [
-    { id: "hajimi", col: 0, name: "哈吉咪", tagline: "圆滚滚粘人小甜猫，走起路来自带BGM！", quotes: ["喵呜～哈吉咪今天也要陪你开大红！","蹭蹭你的手心，顺便看看今天有没有豪华小鱼干～","呼噜呼噜……再摸两下我就给你招来好运！"] },
-    { id: "cyclone_bird", col: 1, name: "旋风鸟", tagline: "头顶三根冲天羽冠的元气疾风小胖鸟！", quotes: ["啾啾！起风了，今天必定一路顺风出奇迹！","呼呼——看我原地旋转三百六十度卖个萌！","羽毛蓬松度 100%，随时准备陪你玩小游戏！"] },
-    { id: "rocket_raccoon", col: 2, name: "火箭浣熊", tagline: "戴着迷你飞行护目镜的鬼机灵小干脆面！", quotes: ["嘿！别动我尾巴，除非你手里拿着海鲜大餐！","护目镜就绪！本天才浣熊带你赢遍全部小游戏！","咔嚓咔嚓……我刚刚悄悄帮你擦亮了展柜哦！"] },
-    { id: "qb_penguin", col: 3, name: "QB企鹅", tagline: "系着小红围巾摇摇晃晃的软萌小企鹅！", quotes: ["企鹅摇摆～今天也要开开心心哒！","围巾系好了，快带我去玩藏零食魔术吧！","啪嗒啪嗒！给你一个凉爽又治愈的企鹅抱抱！"] },
-    { id: "short_ice", col: 4, name: "短皮包冰老弟", tagline: "拎着迷你短款手拿皮包的呆萌酷盖冰老弟！", quotes: ["包虽短，气场足！今天也稳稳拿捏全场！","别看我个子圆嘟嘟，拎着小皮包跑得可快了！","老弟我肚子有点饿了，来份渡鸦营养便当呗？"] },
-    { id: "long_ice", col: 5, name: "长皮包冰老弟", tagline: "提着超气派长款风琴皮包的优雅范儿冰老弟！", quotes: ["长皮包一拎，整条街最靓的冰老弟就是我！","包里装满了好运与星光，今天一定顺风顺水！","讲究生活品质，先来一顿皇家海鲜大餐怎么样？"] }
+    { id: "hajimi", idx: 0, name: "哈吉咪", tagline: "圆滚滚粘人小甜猫，走起路来自带BGM！", stageNames: ["哈吉咪","团子哈吉喵","暗影甜猫侠","炽焰星辰哈吉王","天界幻彩圣喵皇"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FF86B8", quotes: ["喵呜～哈吉咪今天也要陪你开大红！","蹭蹭你的手心，顺便看看今天有没有豪华小鱼干～","呼噜呼噜……再摸两下我就给你招来好运！"] },
+    { id: "cyclone_bird", idx: 1, name: "旋风鸟", tagline: "头顶三根冲天羽冠的元气疾风小胖鸟！", stageNames: ["旋风鸟","疾风冠羽鸟","飓风蓝翼雕","苍穹雷霆风神鸟","太初风暴天翼帝"], hasDualBranch: false, darkName: "", lightName: "", aura: "#4CC4FF", quotes: ["啾啾！起风了，今天必定一路顺风出奇迹！","呼呼——看我原地旋转三百六十度卖个萌！","羽毛蓬松度 100%，随时准备陪你玩小游戏！"] },
+    { id: "rocket_raccoon", idx: 2, name: "火箭浣熊", tagline: "戴着迷你飞行护目镜的鬼机灵小干脆面！", stageNames: ["火箭浣熊","机甲工匠浣熊","星际炮手浣熊","量子核爆火箭王","银河重装机神浣熊"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FF9A40", quotes: ["嘿！别动我尾巴，除非你手里拿着海鲜大餐！","护目镜就绪！本天才浣熊带你赢遍全部小游戏！","咔嚓咔嚓……我刚刚悄悄帮你擦亮了展柜哦！"] },
+    { id: "qb_penguin", idx: 3, name: "QB企鹅", tagline: "系着小红围巾摇摇晃晃的软萌小企鹅！", stageNames: ["QB企鹅","围巾冰锋企鹅","极地寒霜骑士","永冻星环企鹅王","绝对零度冰皇QB"], hasDualBranch: false, darkName: "", lightName: "", aura: "#6AE2FF", quotes: ["企鹅摇摆～今天也要开开心心哒！","围巾系好了，快带我去玩藏零食魔术吧！","啪嗒啪嗒！给你一个凉爽又治愈的企鹅抱抱！"] },
+    { id: "short_ice", idx: 4, name: "短皮包冰老弟", tagline: "拎着迷你短款手拿皮包的呆萌酷盖冰老弟！终极形态可选【皮包王/无皮包者】双分支！", stageNames: ["短皮包冰老弟","精干挎包冰哥","鎏金短包大亨","霓虹财阀冰尊","皮包王"], hasDualBranch: true, darkName: "皮包王", lightName: "无皮包者", aura: "#C48CFF", quotes: ["包虽短，气场足！今天也稳稳拿捏全场！","别看我个子圆嘟嘟，拎着小皮包跑得可快了！","终极形态我该加冕皮包王，还是超脱成无皮包者呢？"] },
+    { id: "long_ice", idx: 5, name: "长皮包冰老弟", tagline: "提着超气派长款风琴皮包的优雅范儿冰老弟！终极形态可选【皮包王/无皮包者】双分支！", stageNames: ["长皮包冰老弟","风琴长包绅士","典藏长包领袖","星河巨贾冰帝","皮包王"], hasDualBranch: true, darkName: "皮包王", lightName: "无皮包者", aura: "#7FA4FF", quotes: ["长皮包一拎，整条街最靓的冰老弟就是我！","包里装满了好运与星光，今天一定顺风顺水！","讲究生活品质，终极进化后气场直接拉满！"] },
+    { id: "blackhole_wolf", idx: 6, name: "黑洞狼", tagline: "瞳孔闪烁着深邃星云与引力微光的神秘暗夜小狼！", stageNames: ["黑洞狼","暗月幽影狼","引力裂隙魔狼","深渊星云噬日狼","奇点灭世黑洞神狼"], hasDualBranch: false, darkName: "", lightName: "", aura: "#A258FF", quotes: ["嗷呜～别靠近我背上的微型黑洞，它容易吸走坏运气！","星尘在我毛尖流转，今晚帮你叼件稀世藏品回来！","引力聚焦中……等我进化到奇点形态帅呆全场！"] },
+    { id: "sun_bird", idx: 7, name: "太阳鸟", tagline: "沐浴晨曦金焰、振翅洒下温暖光羽的神话小火鸟！", stageNames: ["太阳鸟","赤羽晨曦鸟","烈焰日轮凰","日冕金焰太阳神鸟","万丈耀阳永恒金乌"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FFB428", quotes: ["鸣啭！阳光洒满你的工位，好运值直接拉满！","别怕烫，我的金焰羽毛只会烤暖你的手心！","振翅冲向日冕——进化后我将照亮整间收藏室！"] },
+    { id: "little_treant", idx: 8, name: "小树人", tagline: "头顶嫩绿双叶芽、浑身散发森林清香的治愈小木灵！", stageNames: ["小树人","青藤巡林树精","古木翡翠守卫","森罗万象德鲁伊古树","世界树苍翠圣灵王"], hasDualBranch: false, darkName: "", lightName: "", aura: "#4CD882", quotes: ["沙沙～头顶的小嫩芽感应到今天会出超级大红！","晒晒太阳喝点露水，我就能长成遮天世界树哦！","森林的祝福与你同在，工作辛苦啦！"] }
   ];
   const PET_FEEDS = [
     { id: "feed_snack", name: "手工冻干小零嘴", price: 5000, hunger: 25, exp: 22, mood: 10, affinity: 5, desc: "饱食 +25 · 经验 +22 · 心情 +10 · 亲密 +5" },
@@ -451,7 +460,175 @@ window.TLR_CATALOG = (function () {
     { id: "pk_66", name: "故勒顿的古代羽毛冠冕", rarity: 6, price: 6688, subtitle: "古代神兽 · 炽红羽冠", flavor: "白红金三色华丽飞羽打造的原始王者冠冕，象征着远古帕底亚的澎湃热血！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 9, row: 22 },
     { id: "pk_67", name: "闪光喷火龙典藏手办", rarity: 6, price: 5888, subtitle: "异色黑龙 · 限量手办", flavor: "1:7 限量精涂的漆黑异色喷火龙典藏手办，暗红翼膜配炙热尾焰帅炸全场！", theme: "手办", excludeDrops: false, casinoExclusive: false, col: 10, row: 22 },
     { id: "pk_68", name: "创世之笛（天界之笛）", rarity: 7, price: 24888, subtitle: "遗留圣器 · 召唤创世", flavor: "纯白鎏金雕琢的神圣天界之笛，传闻在枪之柱吹响它的旋律即可开启通往创世神殿的阶梯！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 11, row: 22 },
-    { id: "pk_69", name: "究极异兽大师球·黑金版", rarity: 7, price: 20888, subtitle: "究极遗留 · 黑金捕神", flavor: "融合究极球蓝金几何光环与大师球至高工艺的绝世黑金精灵球，收藏界巅峰至宝！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 12, row: 22 }
+    { id: "pk_69", name: "究极异兽大师球·黑金版", rarity: 7, price: 20888, subtitle: "究极遗留 · 黑金捕神", flavor: "融合究极球蓝金几何光环与大师球至高工艺的绝世黑金精灵球，收藏界巅峰至宝！", theme: "宝可梦", excludeDrops: false, casinoExclusive: false, col: 12, row: 22 },
+    { id: "me_w01", name: "麦门番茄酱包", rarity: 0, price: 2, subtitle: "一撕飙半米", flavor: "每次挤薯条都要先和锯齿口搏斗三回合的经典红白小袋。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 13, row: 22 },
+    { id: "me_w02", name: "麦麦纸吸管", rarity: 0, price: 3, subtitle: "三分钟软化", flavor: "喝可乐必须争分夺秒，晚五分钟它就会自觉变成纸浆。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 14, row: 22 },
+    { id: "me_w03", name: "麦乐鸡甜酸酱", rarity: 0, price: 4, subtitle: "灵魂蘸料", flavor: "蘸鞋底都好吃的神奇琥珀色酱料，可惜永远不够蘸。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 15, row: 22 },
+    { id: "me_w04", name: "冷掉的麦麦小薯", rarity: 0, price: 5, subtitle: "袋底残留", flavor: "袋子最底部的两根神秘薯条，虽然凉了但依然香。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 16, row: 22 },
+    { id: "me_w05", name: "麦门甜筒纸托", rarity: 0, price: 2, subtitle: "防滴手环", flavor: "上面印着开心笑脸，用来接住夏天化得飞快的冰淇淋。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 17, row: 22 },
+    { id: "me_w06", name: "麦麦折叠餐巾纸", rarity: 0, price: 2, subtitle: "金拱门压花", flavor: "每次点餐都会多拿一叠揣兜里以备不时之需。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 0, row: 23 },
+    { id: "me_w07", name: "麦旋风迷你小勺", rarity: 0, price: 4, subtitle: "方形空心柄", flavor: "小时候总以为这根方形管子其实是一根吸管。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 1, row: 23 },
+    { id: "me_w08", name: "麦当劳取餐小票", rarity: 0, price: 3, subtitle: "A088号", flavor: "攥在手心盯着大屏叫号，每次都觉得下一位就是自己。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 2, row: 23 },
+    { id: "me_w09", name: "香芋派空纸盒", rarity: 0, price: 5, subtitle: "小心烫嘴", flavor: "警告语写得清清楚楚，但没人能忍住第一口不被烫到。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 3, row: 23 },
+    { id: "me_w10", name: "麦麦蒜蓉辣椒酱", rarity: 0, price: 4, subtitle: "隐藏吃法", flavor: "懂行的老麦门信徒进店都会顺手要上两包。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 4, row: 23 },
+    { id: "me_w11", name: "K记湿纸巾", rarity: 0, price: 2, subtitle: "柠檬清香", flavor: "啃完吮指原味鸡后拯救十根油手手指的头号功臣。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 5, row: 23 },
+    { id: "me_w12", name: "疯狂星期四文案纸条", rarity: 0, price: 6, subtitle: "V我50", flavor: "读到最后一行才发现原来又是一篇防不胜防的V我50文学。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 6, row: 23 },
+    { id: "me_w13", name: "肯记塑料手套", rarity: 0, price: 3, subtitle: "两指防油", flavor: "套上之后抓鸡腿瞬间优雅，就是偶尔会滑落进桶里。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 7, row: 23 },
+    { id: "me_w14", name: "蛋挞锡纸托", rarity: 0, price: 4, subtitle: "酥皮碎屑", flavor: "上面还粘着一点点焦糖酥皮，忍不住想再舔一口。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 8, row: 23 },
+    { id: "me_w15", name: "土豆泥小木勺", rarity: 0, price: 3, subtitle: "原木质感", flavor: "用来挖黑椒鸡汁土豆泥刚好一口一勺。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 9, row: 23 },
+    { id: "me_w16", name: "肯记胡椒盐包", rarity: 0, price: 3, subtitle: "灵魂撒料", flavor: "撒在薯条和鸡块上瞬间风味翻倍的小白袋。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 10, row: 23 },
+    { id: "me_w17", name: "九珍果汁空杯", rarity: 0, price: 5, subtitle: "冰块占一半", flavor: "嘬完最后一口发出咕噜咕噜的满足声响。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 11, row: 23 },
+    { id: "me_w18", name: "鸡米花纸筒", rarity: 0, price: 6, subtitle: "摇一摇更香", flavor: "边走边抓一把塞嘴里，追剧摸鱼绝佳零嘴。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 12, row: 23 },
+    { id: "me_w19", name: "K记优惠券传单", rarity: 0, price: 4, subtitle: "省钱秘籍", flavor: "曾经风靡校园走廊的折角神券，撕一角就能打折。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 13, row: 23 },
+    { id: "me_w20", name: "上校老爷爷贴纸", rarity: 0, price: 5, subtitle: "慈祥微笑", flavor: "贴在笔记本电脑背面莫名透着一股炸鸡香气。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 14, row: 23 },
+    { id: "me_w21", name: "CF新手小刀", rarity: 0, price: 6, subtitle: "切枪神技", flavor: "轻刀划空气唰唰响，跑图速度仿佛凭空快了三成。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 15, row: 23 },
+    { id: "me_w22", name: "运输船木箱碎板", rarity: 0, price: 5, subtitle: "经典掩体", flavor: "多少枪王的青春都曾躲在这块木箱后面卡点对狙。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 16, row: 23 },
+    { id: "me_w23", name: "闪光弹拉环", rarity: 0, price: 4, subtitle: "队友白屏", flavor: "每次丢出去十次有八次精准闪瞎自家冲锋队友。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 17, row: 23 },
+    { id: "me_w24", name: "高爆手雷空壳", rarity: 0, price: 7, subtitle: "开局雷雨", flavor: "沙漠灰A大开局空中必下的一场热情高爆雨。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 0, row: 24 },
+    { id: "me_w25", name: "C4拆弹钳", rarity: 0, price: 8, subtitle: "还剩0.1秒", flavor: "滴——滴滴——最后半秒强拆成功的肾上腺素神器。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 1, row: 24 },
+    { id: "me_w26", name: "绿烟雾弹罐", rarity: 0, price: 6, subtitle: "烟雾头克星", flavor: "拉烟冲B洞必备，前提是先确认自己没买错烟雾颜色。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 2, row: 24 },
+    { id: "me_w27", name: "GP点硬币", rarity: 0, price: 5, subtitle: "老兵回忆", flavor: "当年攒好久GP点才舍得买一把M4A1还要修枪。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 3, row: 24 },
+    { id: "me_w28", name: "CF喷漆罐", rarity: 0, price: 4, subtitle: "墙上整活", flavor: "往敌人必经拐角喷个美女海报，主打一个心理战术。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 4, row: 24 },
+    { id: "me_w29", name: "网吧红蓝耳机罩", rarity: 0, price: 6, subtitle: "听声辨位", flavor: "虽然海绵有点掉渣，但脚步声听得那叫一个清清楚楚。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 5, row: 24 },
+    { id: "me_w30", name: "防弹衣补丁片", rarity: 0, price: 7, subtitle: "AC护体", flavor: "没买防弹头盔被AK一枪爆头后的痛，老兵都懂。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 6, row: 24 },
+    { id: "me_w31", name: "复用型红药水", rarity: 0, price: 6, subtitle: "出门必带", flavor: "150金币买不了吃亏，回泉水还能免费续杯。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 7, row: 24 },
+    { id: "me_w32", name: "控制守卫真眼", rarity: 0, price: 8, subtitle: "75块视野", flavor: "永远插在河道草丛，永远活不过三十秒。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 8, row: 24 },
+    { id: "me_w33", name: "多兰之刃模型", rarity: 0, price: 10, subtitle: "一级神装", flavor: "性价比最高的出门装备，补兵手滑全靠它兜底。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 9, row: 24 },
+    { id: "me_w34", name: "多兰之戒模型", rarity: 0, price: 10, subtitle: "法师标配", flavor: "蓝量见底时看着回蓝速度默默祈祷炮车别漏。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 10, row: 24 },
+    { id: "me_w35", name: "峡谷河道迅捷蟹壳", rarity: 0, price: 7, subtitle: "打野必争", flavor: "为了这只卖萌螃蟹，3分30秒河道经常爆发十人大团。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 11, row: 24 },
+    { id: "me_w36", name: "魄罗小饼干", rarity: 0, price: 9, subtitle: "大乱斗投喂", flavor: "大乱斗不喂魄罗会被全员发问号警告！", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 12, row: 24 },
+    { id: "me_w37", name: "漏掉的炮车旗帜", rarity: 0, price: 5, subtitle: "血压飙升", flavor: "看着残血炮车被自家小兵补掉，整局心态瞬间波动。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 13, row: 24 },
+    { id: "me_w38", name: "黄色问号信号牌", rarity: 0, price: 8, subtitle: "敌方不见踪影", flavor: "虽然官方说是报MISS，但99%时候用来评价队友下饭操作。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 14, row: 24 },
+    { id: "me_w39", name: "草鞋（速度之靴）", rarity: 0, price: 9, subtitle: "300块起步", flavor: "买了这双鞋，回线和送人头的速度都快了不少。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 15, row: 24 },
+    { id: "me_w40", name: "提莫小蘑菇孢子", rarity: 0, price: 7, subtitle: "丝血噩梦", flavor: "丝血逃生进草丛回城时，脚下突然传来清脆的啵一声。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 16, row: 24 },
+    { id: "me_w41", name: "小电（护盾电池）", rarity: 0, price: 7, subtitle: "打个小电", flavor: "掩体后面蹲着咔咔充25点护盾，安全感瞬间回升。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 17, row: 24 },
+    { id: "me_w42", name: "小药（注射器）", rarity: 0, price: 6, subtitle: "毒圈续命", flavor: "跑毒路上边走边扎，祈祷前面别蹲着一队老六。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 0, row: 25 },
+    { id: "me_w43", name: "莫桑比克手枪", rarity: 0, price: 8, subtitle: "这里有把莫桑比克", flavor: "落地开箱三连莫桑比克，连命脉都忍不住发出经典吐槽。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 1, row: 25 },
+    { id: "me_w44", name: "轻型弹药盒", rarity: 0, price: 5, subtitle: "R99口粮", flavor: "背包里背了三百发轻型子弹，打完一梭子瞬间清空。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 2, row: 25 },
+    { id: "me_w45", name: "白甲（1级进化甲）", rarity: 0, price: 9, subtitle: "落地保命", flavor: "虽然一梭子就碎，但总比裸奔对枪强那么一点点。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 3, row: 25 },
+    { id: "me_w46", name: "铝热剂手雷", rarity: 0, price: 8, subtitle: "烧门神器", flavor: "堵门？不存在的，一发铝热剂直接教你重新做人。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 4, row: 25 },
+    { id: "me_w47", name: "1倍全息镜", rarity: 0, price: 7, subtitle: "视野清晰", flavor: "比起机瞄舒服太多，就是总在找那个最爱的1倍红点。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 5, row: 25 },
+    { id: "me_w48", name: "滑索挂钩", rarity: 0, price: 9, subtitle: "朋友上绳了", flavor: "探路者最爱的小钩子，荡绳飞跃峡谷快乐似神仙。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 6, row: 25 },
+    { id: "me_w49", name: "跳伞尾气筒", rarity: 0, price: 6, subtitle: "落地成盒", flavor: "一开局跟着跳伞队长直冲碎片东，十秒后返回大厅。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 7, row: 25 },
+    { id: "me_w50", name: "能量弹药包", rarity: 0, price: 6, subtitle: "难找的绿盒", flavor: "捡了哈沃克却死活搜不到能量子弹的经典绝望时刻。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 8, row: 25 },
+    { id: "me_g01", name: "麦辣鸡翅一对", rarity: 1, price: 22, subtitle: "酥脆微辣", flavor: "咬下去咔嚓一声汁水四溢，麦门永远的镇店双子星。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 9, row: 25 },
+    { id: "me_g02", name: "麦麦大薯条", rarity: 1, price: 20, subtitle: "刚出锅滚烫", flavor: "趁热一口塞三根，微咸金黄酥脆到令人忘记烦恼。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 10, row: 25 },
+    { id: "me_g03", name: "麦香鱼汉堡", rarity: 1, price: 25, subtitle: "松软蒸面包", flavor: "蒸出来的云朵般面包配上塔塔酱，低调又治愈。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 11, row: 25 },
+    { id: "me_g04", name: "奥利奥麦旋风", rarity: 1, price: 24, subtitle: "酷脆搅拌", flavor: "香草奶昔混着满满奥利奥碎，夏天午后的续命神杯。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 12, row: 25 },
+    { id: "me_g05", name: "麦麦菠萝派", rarity: 1, price: 18, subtitle: "酸甜爆浆", flavor: "金黄脆皮包裹着大块酸甜菠萝丁，永远的甜品顶流。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 13, row: 25 },
+    { id: "me_g06", name: "双层吉士汉堡", rarity: 1, price: 28, subtitle: "芝士暴击", flavor: "两片牛肉饼夹着融化的双倍芝士，小巧却极其顶饱。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 14, row: 25 },
+    { id: "me_g07", name: "吮指原味鸡", rarity: 1, price: 24, subtitle: "三角还是肋排", flavor: "点单时默念一定要给鸡腿或三角块，酥皮嫩肉香到嗦手指。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 15, row: 25 },
+    { id: "me_g08", name: "香辣鸡腿堡", rarity: 1, price: 26, subtitle: "国民汉堡", flavor: "外酥里嫩的大块辣鸡腿排，配生菜沙拉酱永不过时。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 16, row: 25 },
+    { id: "me_g09", name: "新奥尔良烤翅", rarity: 1, price: 24, subtitle: "蜜汁烤香", flavor: "甜辣焦香的烤翅表面泛着油亮光泽，一口脱骨超满足。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 17, row: 25 },
+    { id: "me_g10", name: "葡式蛋挞两只装", rarity: 1, price: 22, subtitle: "焦糖嫩滑", flavor: "刚出炉的千层酥皮配上嫩滑布丁心，甜度刚刚好。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 0, row: 26 },
+    { id: "me_g11", name: "老北京鸡肉卷", rarity: 1, price: 25, subtitle: "甜面酱黄瓜", flavor: "面饼卷着酥脆鸡柳、黄瓜条与灵魂甜面酱，清爽不腻。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 1, row: 26 },
+    { id: "me_g12", name: "劲脆鸡腿堡", rarity: 1, price: 26, subtitle: "咔滋酥脆", flavor: "每一口都能听见炸鸡鳞片发出响亮的咔滋脆响。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 2, row: 26 },
+    { id: "me_g13", name: "M4A1-消音版", rarity: 1, price: 30, subtitle: "哒哒哒点射", flavor: "装上消音器后手感丝滑到飞起，穿箱子一穿一个准。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 3, row: 26 },
+    { id: "me_g14", name: "AK-47经典木托", rarity: 1, price: 32, subtitle: "无视AC爆头", flavor: "只要压枪够稳，一颗子弹就能讲完所有道理。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 4, row: 26 },
+    { id: "me_g15", name: "沙漠之鹰-迷彩", rarity: 1, price: 28, subtitle: "狙击手副武器", flavor: "瞬狙切沙鹰一枪补刀，丝滑连招让对面直呼大佬。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 5, row: 26 },
+    { id: "me_g16", name: "AWM绿色狙击枪", rarity: 1, price: 35, subtitle: "中门对狙", flavor: "沙漠灰中门烟雾还没散，双方狙击手已经擦出火花。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 6, row: 26 },
+    { id: "me_g17", name: "军用铁锹模型", rarity: 1, price: 30, subtitle: "刀战神兵", flavor: "蓄力重拍那一声脆响，曾是刀战房里最让人头皮发麻的节奏。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 7, row: 26 },
+    { id: "me_g18", name: "防闪护目镜", rarity: 1, price: 26, subtitle: "少白两秒", flavor: "戴上之后队友的闪光弹终于只能让我微眯一下眼了。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 8, row: 26 },
+    { id: "me_g19", name: "暴风大剑模型", rarity: 1, price: 34, subtitle: "1300大件", flavor: "AD回家刚好凑够1300掏出大剑，对线底气暴涨。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 9, row: 26 },
+    { id: "me_g20", name: "无用大棒模型", rarity: 1, price: 34, subtitle: "名字谦虚", flavor: "明明法强高得离谱，却偏偏起了个极其低调的名字。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 10, row: 26 },
+    { id: "me_g21", name: "耀光短剑", rarity: 1, price: 28, subtitle: "咒刃触发", flavor: "放个技能平A一下发出清脆叮当声，换血血赚。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 11, row: 26 },
+    { id: "me_g22", name: "明朗之靴", rarity: 1, price: 26, subtitle: "技能急速", flavor: "减冷却加减闪现CD，辅助和中单最爱的高性价比潮鞋。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 12, row: 26 },
+    { id: "me_g23", name: "幽梦之灵挂坠", rarity: 1, price: 32, subtitle: "开冲加速", flavor: "一按主动冒出樱花残影，跑图支援快如一阵紫风。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 13, row: 26 },
+    { id: "me_g24", name: "探索者护臂", rarity: 1, price: 28, subtitle: "稳健护甲", flavor: "对线劫和亚索时第一时间做出来，安全感拉满。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 14, row: 26 },
+    { id: "me_g25", name: "大电（护盾电池组）", rarity: 1, price: 30, subtitle: "5秒满甲", flavor: "碎甲后拉掩体拉大电，满盾瞬间直接反手反杀！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 15, row: 26 },
+    { id: "me_g26", name: "电弧星手里剑", rarity: 1, price: 32, subtitle: "粘人破甲", flavor: "一发弧星精准粘在敌人脑门上，听见碎甲声太爽了。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 16, row: 26 },
+    { id: "me_g27", name: "R-301卡宾枪", rarity: 1, price: 36, subtitle: "稳如激光", flavor: "新手老手都爱不释手的神枪，中距离锁烂一切。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 17, row: 26 },
+    { id: "me_g28", name: "蓝甲（2级进化甲）", rarity: 1, price: 28, subtitle: "75点护盾", flavor: "打够伤害就能升紫甲，干架升级两不误。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 0, row: 27 },
+    { id: "me_g29", name: "2倍全息倍镜", rarity: 1, price: 26, subtitle: "毒蛇最爱", flavor: "清爽的小V准星，配301和平行步枪手感简直一绝。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 1, row: 27 },
+    { id: "me_g30", name: "重生信标卡片", rarity: 1, price: 30, subtitle: "带队友回家", flavor: "顶着毒圈冲回去摸队友牌子，这波兄弟情义满分！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 2, row: 27 },
+    { id: "me_b01", name: "巨无霸三层汉堡", rarity: 2, price: 58, subtitle: "麦门图腾", flavor: "双层牛肉、生菜、芝士与秘制酱料叠成高塔，张大嘴一口咬下超满足！", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 3, row: 27 },
+    { id: "me_b02", name: "板烧鸡腿堡", rarity: 2, price: 56, subtitle: "无油煎制", flavor: "带着铁板焦香与微辣酱汁的整块去骨鸡腿排，自律打工人最爱。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 4, row: 27 },
+    { id: "me_b03", name: "安格斯厚牛培根堡", rarity: 2, price: 72, subtitle: "厚切多汁", flavor: "足足16毫米厚切牛肉饼配上烟熏培根，麦门高端局必点。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 5, row: 27 },
+    { id: "me_b04", name: "麦乐鸡20块分享盒", rarity: 2, price: 68, subtitle: "一盒炫完", flavor: "嘴上说着和朋友分享，结果配着四盒酱不知不觉自己炫完了。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 6, row: 27 },
+    { id: "me_b05", name: "麦当劳开心乐园玩具", rarity: 2, price: 62, subtitle: "大朋友也要", flavor: "谁说开心乐园餐只能小朋友买？成年人更需要玩具治愈！", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 7, row: 27 },
+    { id: "me_b06", name: "麦咖啡燕麦拿铁", rarity: 2, price: 54, subtitle: "小黄杯续命", flavor: "印着笑脸的小黄杯，早八工位开启元气一天的仪式感。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 8, row: 27 },
+    { id: "me_b07", name: "肯德基全家桶", rarity: 2, price: 85, subtitle: "经典红白桶", flavor: "抱着沉甸甸的红白炸鸡桶回家，打开盖子香气直接弥漫整间屋子。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 9, row: 27 },
+    { id: "me_b08", name: "黄金脆皮鸡半鸡盒", rarity: 2, price: 70, subtitle: "外脆里嫩", flavor: "撕开金黄酥壳的瞬间热气腾腾，肉汁丰盈得令人感动。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 10, row: 27 },
+    { id: "me_b09", name: "帕尼尼牛肉蛋堡", rarity: 2, price: 55, subtitle: "热压早餐", flavor: "烤出条纹压痕的酥软面包配滑蛋牛肉，早起唯一动力。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 11, row: 27 },
+    { id: "me_b10", name: "K记秘汁全鸡", rarity: 2, price: 88, subtitle: "整只手撕", flavor: "戴上手套豪迈手撕一整只烤鸡，快乐就是这么朴实无华。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 12, row: 27 },
+    { id: "me_b11", name: "疯狂星期四暴富盒", rarity: 2, price: 78, subtitle: "周四限定快乐", flavor: "每周四准时唤醒朋友圈全部文豪的传奇特惠炸鸡宝盒。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 13, row: 27 },
+    { id: "me_b12", name: "尼泊尔军刀模型", rarity: 2, price: 68, subtitle: "切枪弯刀", flavor: "标志性反曲弧度，轻重刀切换行云流水，刀战房人气王。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 14, row: 27 },
+    { id: "me_b13", name: "巴雷特M82A1大炮", rarity: 2, price: 86, subtitle: "一炮穿箱", flavor: "枪声震耳欲聋，生化模式里红名终结者见了都得绕道走。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 15, row: 27 },
+    { id: "me_b14", name: "斯泰尔冲锋枪", rarity: 2, price: 72, subtitle: "生化跑酷王", flavor: "极致射速加黏人减速，带着一群僵尸在金字塔绕圈圈。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 16, row: 27 },
+    { id: "me_b15", name: "飞虎队战术徽章", rarity: 2, price: 64, subtitle: "中文语音霸气", flavor: "当年第一个会喊中文语音的角色，一声兄弟们冲啊燃爆网吧！", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 17, row: 27 },
+    { id: "me_b16", name: "生化小红手办模型", rarity: 2, price: 60, subtitle: "夜幕山庄记忆", flavor: "张牙舞爪的经典生化幽灵，每次开局倒计时都盼着别变母体。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 0, row: 28 },
+    { id: "me_b17", name: "黄金沙鹰纪念版", rarity: 2, price: 76, subtitle: "金光闪耀", flavor: "通体鎏金涂装的经典手枪，掏出来那一刻排面直接拉满。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 1, row: 28 },
+    { id: "me_b18", name: "无尽之刃模型", rarity: 2, price: 82, subtitle: "暴击核心", flavor: "金色阔剑闪耀锋芒，AD掏出它之后平A数字瞬间大到离谱。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 2, row: 28 },
+    { id: "me_b19", name: "灭世者的死亡之帽", rarity: 2, price: 85, subtitle: "法师终极梦想", flavor: "戴上这顶紫黑尖顶大帽，法强直接原地起飞！", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 3, row: 28 },
+    { id: "me_b20", name: "中娅沙漏（金身）", rarity: 2, price: 78, subtitle: "叮的一声无敌", flavor: "团战进场按出2.5秒纯金雕像，秀翻全场还是原地等死全看队友。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 4, row: 28 },
+    { id: "me_b21", name: "三相之力棱晶", rarity: 2, price: 84, subtitle: "全面强化", flavor: "集齐三件小件合出的金色三角圣物，战士英雄的永恒浪漫。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 5, row: 28 },
+    { id: "me_b22", name: "守护天使复活甲", rarity: 2, price: 80, subtitle: "第二条命", flavor: "倒下后亮起神圣白光原地复活，丝血翻盘的关键底牌。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 6, row: 28 },
+    { id: "me_b23", name: "心之钢重甲", rarity: 2, price: 76, subtitle: "钢门永存", flavor: "团战可以输，心之钢那一声清脆的当——必须得敲响！", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 7, row: 28 },
+    { id: "me_b24", name: "和平捍卫者霰弹枪", rarity: 2, price: 74, subtitle: "一喷99", flavor: "收束能量蓄满转枪上膛，转角贴脸一喷直接融化紫甲。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 8, row: 28 },
+    { id: "me_b25", name: "辅助手枪（小帮手）", rarity: 2, price: 80, subtitle: "一枪45", flavor: "弹鼓转轮清脆上膛，枪法准的时候三枪放倒一个满甲。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 9, row: 28 },
+    { id: "me_b26", name: "凤凰治疗包", rarity: 2, price: 78, subtitle: "10秒全满", flavor: "护盾血量一起回满的顶级神药，打凤凰时最怕听见脚步声。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 10, row: 28 },
+    { id: "me_b27", name: "紫甲（3级进化甲）", rarity: 2, price: 75, subtitle: "100点护盾", flavor: "炫酷紫光护盾，距离红甲只差最后几百点对枪伤害！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 11, row: 28 },
+    { id: "me_b28", name: "R-99冲锋枪", rarity: 2, price: 76, subtitle: "一秒倾泻", flavor: "贴脸拉满射速滋滋滋一梭子，爽感堪比夏天拧开冰可乐。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 12, row: 28 },
+    { id: "me_o01", name: "麦当劳1999复古金拱门灯箱", rarity: 4, price: 360, subtitle: "暖黄霓虹", flavor: "通电后散发温暖怀旧黄光的经典M字招牌灯箱，摆在工位氛围感拉满。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 13, row: 28 },
+    { id: "me_o02", name: "麦门荣誉金卡", rarity: 4, price: 480, subtitle: "信徒最高认证", flavor: "拉丝鎏金质感的麦门至尊会员卡，亮出来仿佛自带薯条香气。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 14, row: 28 },
+    { id: "me_o03", name: "巨无霸镀金雕塑摆件", rarity: 4, price: 420, subtitle: "三层纯金汉堡", flavor: "精密微雕的24K镀金巨无霸艺术品，每一粒芝麻都闪闪发亮。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 15, row: 28 },
+    { id: "me_o04", name: "麦当劳叔叔限定复古公仔", rarity: 4, price: 450, subtitle: "童年长椅记忆", flavor: "红黄经典造型的珍藏复刻公仔，勾起无数人坐在长椅合影的回忆。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 16, row: 28 },
+    { id: "me_o05", name: "肯德基上校秘方保险箱", rarity: 4, price: 460, subtitle: "11种神秘香料", flavor: "传闻锁着百年绝密炸鸡香料配方的迷你复古密码保险箱。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 17, row: 28 },
+    { id: "me_o06", name: "K记纯金吮指鸡腿奖杯", rarity: 4, price: 420, subtitle: "美食家荣耀", flavor: "以黄金比例铸造的闪耀鸡腿奖杯，献给永不缺席疯狂星期四的勇士。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 0, row: 29 },
+    { id: "me_o07", name: "疯狂星期四永恒VIP黑金卡", rarity: 4, price: 500, subtitle: "免写文案特权", flavor: "拥有此卡每周四无需再苦思冥想文案，自带满级饱腹光环！", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 1, row: 29 },
+    { id: "me_o08", name: "肯德基旋转全家桶音乐盒", rarity: 4, price: 390, subtitle: "炸鸡圆舞曲", flavor: "拧紧发条会一边旋转一边叮咚奏响欢快旋律的精致音乐盒。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 2, row: 29 },
+    { id: "me_o09", name: "AK47-无影典藏模型", rarity: 4, price: 490, subtitle: "蓄力喷射", flavor: "银灰与蓝光交织的传奇英雄级步枪模型，枪身光效酷炫非凡。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 3, row: 29 },
+    { id: "me_o10", name: "M4A1-黑龙战术模型", rarity: 4, price: 480, subtitle: "暗黑龙鳞", flavor: "漆黑龙鳞包裹枪身，低调沉稳的手感之王，老玩家白月光。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 4, row: 29 },
+    { id: "me_o11", name: "屠龙尼泊尔英雄刀模", rarity: 4, price: 460, subtitle: "龙焰弯刀", flavor: "刀刃铭刻金色龙纹的英雄级近战神兵，急行军快手加成拉满。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 5, row: 29 },
+    { id: "me_o12", name: "黄金AK47典藏礼盒", rarity: 4, price: 440, subtitle: "38发荣耀", flavor: "当年在网吧抽到一把7天黄金AK就能被身后十个人围观一整晚！", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 6, row: 29 },
+    { id: "me_o13", name: "沙漠灰A大战术沙盘", rarity: 4, price: 410, subtitle: "经典地图微缩", flavor: "精细还原A大、中门、B洞的立体微缩沙盘，刻满十年枪战青春。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 7, row: 29 },
+    { id: "me_o14", name: "大龙纳什男爵紫金徽章", rarity: 4, price: 480, subtitle: "大龙Buff加持", flavor: "击杀纳什男爵后环绕周身的尊贵紫光徽记，推塔气势如虹。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 8, row: 29 },
+    { id: "me_o15", name: "远古巨龙炽焰鳞片", rarity: 4, price: 520, subtitle: "斩杀龙魂", flavor: "燃烧着炽白金焰的远古龙鳞，触碰瞬间自带终结团战的霸气。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 9, row: 29 },
+    { id: "me_o16", name: "疾风剑豪亚索御风笛", rarity: 4, price: 450, subtitle: "面对疾风吧", flavor: "吹响时仿佛听见峡谷里回荡的哈撒给与E往无前的快乐风声。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 10, row: 29 },
+    { id: "me_o17", name: "九尾妖狐阿狸星辉宝珠", rarity: 4, price: 470, subtitle: "魅惑灵珠", flavor: "流转着湛蓝与粉紫星辉的灵力宝珠，梦幻晶莹令人目不转睛。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 11, row: 29 },
+    { id: "me_o18", name: "海克斯科技宝石匣", rarity: 4, price: 430, subtitle: "皮城工艺", flavor: "齿轮与蓝水晶完美咬合的皮尔特沃夫珍品，散发纯净海克斯蓝光。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 12, row: 29 },
+    { id: "me_o19", name: "克雷贝尔空投狙击枪", rarity: 4, price: 540, subtitle: "一枪定乾坤", flavor: "全图最令敌人闻风丧胆的红枪空投狙，爆头红字瞬间扭转决赛圈！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 13, row: 29 },
+    { id: "me_o20", name: "金背包（守护者背包）", rarity: 4, price: 460, subtitle: "大药堆叠", flavor: "拉满补给容量的金色传奇背包，揣满大电凤凰直接化身移动军火库。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 14, row: 29 },
+    { id: "me_o21", name: "金头盔（战术充能盔）", rarity: 4, price: 450, subtitle: "大招疾速冷却", flavor: "大幅缩短战术与绝招冷却的金色头盔，谁拿谁是团队绝对核心。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 15, row: 29 },
+    { id: "me_o22", name: "红甲（4级满级进化甲）", rarity: 4, price: 520, subtitle: "125点巅峰盾", flavor: "在枪林弹雨中一步步打出来的猩红满级进化甲，实力与勇气的象征！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 16, row: 29 },
+    { id: "me_r01", name: "麦当劳全球首店微缩建筑", rarity: 5, price: 1480, subtitle: "复古双金拱门", flavor: "完整复刻经典复古红白瓷砖与霓虹双拱门的博物馆级微缩模型。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 17, row: 29 },
+    { id: "me_r02", name: "麦门至尊黄金薯条皇冠", rarity: 5, price: 1680, subtitle: "薯条之王", flavor: "由十二根纯金酥脆薯条雕琢而成的奢华皇冠，麦门信徒终极圣物！", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 0, row: 30 },
+    { id: "me_r03", name: "麦麦24K金箔汉堡礼匣", rarity: 5, price: 1850, subtitle: "金箔美食艺术", flavor: "镶嵌真金箔与天鹅绒底座的殿堂级艺术藏品，壕气与幽默并存。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 1, row: 30 },
+    { id: "me_r04", name: "开心乐园全系列星辰展柜", rarity: 5, price: 1560, subtitle: "童年梦幻全集", flavor: "收录数十款跨时代绝版开心乐园玩具的发光迷你博物馆展柜。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 2, row: 30 },
+    { id: "me_r05", name: "肯德基百年红白霓虹旗舰店模型", rarity: 5, price: 1520, subtitle: "炸鸡圣殿", flavor: "自带暖光橱窗与屋顶巨型旋转全家桶的精致灯光建筑模型。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 3, row: 30 },
+    { id: "me_r06", name: "上校镀金领结与白西装礼盒", rarity: 5, price: 1660, subtitle: "传奇创始风范", flavor: "致敬炸鸡界永恒传奇的典藏礼盒，打开即散发优雅与焦香气息。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 4, row: 30 },
+    { id: "me_r07", name: "疯狂星期四圣杯（V我5000版）", rarity: 5, price: 1980, subtitle: "周四最高圣器", flavor: "杯身刻满经典星期四段子的纯金圣杯，举杯高呼全网响应！", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 5, row: 30 },
+    { id: "me_r08", name: "K记绝密十一香料水晶阵", rarity: 5, price: 1740, subtitle: "味觉炼金术", flavor: "十一瓶晶莹剔透的水晶香料瓶环绕成阵，解开美味炸鸡的终极奥秘。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 6, row: 30 },
+    { id: "me_r09", name: "AK47-火麒麟典藏合金枪模", rarity: 5, price: 2180, subtitle: "传奇第一英雄级", flavor: "炽红麟甲与金色龙目闪耀寒光，承载亿万CFer青春记忆的至高神枪！", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 7, row: 30 },
+    { id: "me_r10", name: "M4A1-雷神蓝电典藏枪模", rarity: 5, price: 2180, subtitle: "雷电交鸣", flavor: "银白装甲流淌湛蓝高压电流，清脆换弹与极速点射的传奇代名词。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 8, row: 30 },
+    { id: "me_r11", name: "巴雷特-毁灭红焰典藏枪模", rarity: 5, price: 2080, subtitle: "毁灭视野", flavor: "暗黑枪身燃烧炽烈红光，标志性毁灭大视野狙击镜霸气侧漏。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 9, row: 30 },
+    { id: "me_r12", name: "审判者双刃典藏礼盒", rarity: 5, price: 1880, subtitle: "踢腿踢出传奇", flavor: "融合应急攻击与幽雅双刃的英雄级角色典藏纪念礼盒。", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 10, row: 30 },
+    { id: "me_r13", name: "世界总决赛冠军戒指", rarity: 5, price: 2150, subtitle: "登峰造极境", flavor: "镶嵌蓝宝石与白金翼纹的S赛世界冠军荣耀指环，闪耀巅峰荣光。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 11, row: 30 },
+    { id: "me_r14", name: "破败王者之刃·暗影圣剑", rarity: 5, price: 1920, subtitle: "黑雾之主", flavor: "缠绕幽绿暗影灵雾的双手巨剑模型，锋刃寒气逼人。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 12, row: 30 },
+    { id: "me_r15", name: "暗裔剑魔魔剑雕像", rarity: 5, price: 1980, subtitle: "大灭降临", flavor: "展翼怒吼的暗红巨剑雕像，底座铭刻着毁灭与重生的史诗符文。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 13, row: 30 },
+    { id: "me_r16", name: "福牛守护者金铲铲", rarity: 5, price: 1888, subtitle: "弈士神装", flavor: "金光灿灿的传奇金铲铲，两把合一起就能在棋盘上多上一人！", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 14, row: 30 },
+    { id: "me_r17", name: "恶灵苦无·传家宝模型", rarity: 5, price: 2222, subtitle: "虚空转刀", flavor: "泛着紫电虚空光晕的标志性苦无，单手转刀的帅气永远看不腻！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 15, row: 30 },
+    { id: "me_r18", name: "动力小子蝴蝶刀·传家宝", rarity: 5, price: 2188, subtitle: "打针冲锋", flavor: "绿液闪烁的炫酷战术蝴蝶刀，跑图切刀甩出残影爽感无敌。", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 16, row: 30 },
+    { id: "me_r19", name: "寻血猎犬渡鸦之咬战斧", rarity: 5, price: 2060, subtitle: "众神之父赐予视野", flavor: "刻有渡鸦图腾与炽红刃光的北欧战斧，与幸运渡鸦工坊天作之合！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 17, row: 30 },
+    { id: "me_r20", name: "空投补给舱发光典藏摆件", rarity: 5, price: 1860, subtitle: "红光冲天", flavor: "内置三色呼吸灯的微缩空投舱，打开舱门瞬间迸发红枪神光！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 0, row: 31 },
+    { id: "me_p01", name: "麦门圣女甜筒水晶权杖", rarity: 6, price: 4688, subtitle: "粉色限定 · 甜蜜主宰", flavor: "顶部悬浮旋转草莓圣代水晶的梦幻权杖，令整座工坊洋溢幸福甜香！", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 1, row: 31 },
+    { id: "me_p02", name: "麦麦粉金限量巨无霸宝座", rarity: 6, price: 5288, subtitle: "粉色限定 · 麦门王座", flavor: "玫瑰金镶钻打造的迷你巨无霸王者宝座，尊贵程度直冲云霄。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 2, row: 31 },
+    { id: "me_p03", name: "麦当劳跨次元星海联动礼盒", rarity: 6, price: 4888, subtitle: "粉色限定 · 绝版联动", flavor: "全球限量编号的星海渐变涂装珍藏盒，收藏圈一盒难求的梦幻神物。", theme: "麦当劳", excludeDrops: false, casinoExclusive: false, col: 3, row: 31 },
+    { id: "me_p04", name: "肯德基异世寻味限定手办", rarity: 6, price: 5488, subtitle: "粉色限定 · 联动手办", flavor: "身着红白围裙端着香脆炸鸡桶的绝版联动精品手办，萌度爆表！", theme: "手办", excludeDrops: false, casinoExclusive: false, col: 4, row: 31 },
+    { id: "me_p05", name: "疯狂星期四星辉永动全家桶", rarity: 6, price: 5188, subtitle: "粉色限定 · 永恒周四", flavor: "桶口悬浮星河光环的奇迹全家桶，传闻能让人每天都像星期四一样快乐！", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 5, row: 31 },
+    { id: "me_p06", name: "K记玫瑰金皇冠烤鸡圣殿", rarity: 6, price: 4988, subtitle: "粉色限定 · 奢华盛宴", flavor: "以粉钻与玫瑰金雕琢的美食殿堂微缩雕塑，华丽程度堪称一绝。", theme: "肯德基", excludeDrops: false, casinoExclusive: false, col: 6, row: 31 },
+    { id: "me_p07", name: "火麒麟·霓虹粉焰限定涂装", rarity: 6, price: 5888, subtitle: "粉色限定 · 幻彩麒麟", flavor: "在经典火麒麟基础上换装赛博粉紫霓虹光效的绝版典藏神枪！", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 7, row: 31 },
+    { id: "me_p08", name: "雷神·星耀白金限定版", rarity: 6, price: 5888, subtitle: "粉色限定 · 星耀雷鸣", flavor: "纯白机身流淌星辰粉蓝电弧，枪口火焰化作漫天星尘的梦幻神器！", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 8, row: 31 },
+    { id: "me_p09", name: "葵·炫彩战姬典藏手办", rarity: 6, price: 5688, subtitle: "粉色限定 · 战姬手办", flavor: "英姿飒爽的CF传奇女战士1:7精涂手办，细节拉满令人惊艳！", theme: "手办", excludeDrops: false, casinoExclusive: false, col: 9, row: 31 },
+    { id: "me_p10", name: "K/DA女团璀璨水晶麦克风", rarity: 6, price: 5588, subtitle: "粉色限定 · 偶像舞台", flavor: "折射全息粉紫极光的顶级舞台麦，仿佛听见全球总决赛开幕式的欢呼！", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 10, row: 31 },
+    { id: "me_p11", name: "星之守护者璀璨星徽", rarity: 6, price: 5488, subtitle: "粉色限定 · 星光誓约", flavor: "镶嵌粉金双星宝石的魔法徽章，挥动间洒下梦幻星光轨迹。", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 11, row: 31 },
+    { id: "me_p12", name: "小小英雄星界龙典藏手办", rarity: 6, price: 5888, subtitle: "粉色限定 · 弈士手办", flavor: "盘踞在微缩霓虹棋盘上打盹的星界小龙手办，自带三星五费好运气场！", theme: "手办", excludeDrops: false, casinoExclusive: false, col: 12, row: 31 },
+    { id: "me_p13", name: "瓦尔基里朱雀长矛·传家宝", rarity: 6, price: 5888, subtitle: "粉色限定 · 苍穹之枪", flavor: "燃起朱红粉焰的折叠星际长矛，展开瞬间如凤凰展翅掠过云霄！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 13, row: 31 },
+    { id: "me_p14", name: "命脉电击双棍·星辉限定版", rarity: 6, price: 5388, subtitle: "粉色限定 · 战地天使", flavor: "流淌粉色高频电弧的战地急救双棍，一边打节拍一边守护全队！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 14, row: 31 },
+    { id: "me_p15", name: "APEX冠军猎杀者徽章·粉金版", rarity: 6, price: 6288, subtitle: "粉色限定 · 顶猎荣耀", flavor: "仅有最顶尖的750位传奇方能触及的猎杀者巅峰勋章，粉金流光威震全场！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 15, row: 31 },
+    { id: "me_k01", name: "纵横棋盘", rarity: 7, price: 18888, subtitle: "黑色遗留 · 弈战天下", flavor: "纵横十九道化作八角星辉弈盘，落子刹那满屏金光流转，棋定乾坤、唯我独尊！", theme: "LOL", excludeDrops: false, casinoExclusive: false, col: 16, row: 31 },
+    { id: "me_k02", name: "火麒麟·雷神双绝典藏匣", rarity: 7, price: 19888, subtitle: "黑色遗留 · 枪战双皇", flavor: "将赤焰火麒麟与雷霆雷神并蒂封印于黑金钛匣中的旷世绝品，三亿鼠标的永恒图腾！", theme: "CF", excludeDrops: false, casinoExclusive: false, col: 17, row: 31 },
+    { id: "me_k03", name: "APEX传家宝全息星骸箱", rarity: 7, price: 20888, subtitle: "黑色遗留 · 传奇红光", flavor: "漆黑合金箱体绽放三道炽红全息光柱，内藏百五十枚传说传家宝碎片的至高秘宝！", theme: "APEX", excludeDrops: false, casinoExclusive: false, col: 0, row: 32 }
   ];
   const V1_CODEX_IDS = ["w_01","w_02","w_03","w_04","w_05","w_06","w_07","w_08","w_09","w_10","w_11","w_12","w_13","w_14","w_15","w_16","w_17","w_18","w_19","w_20","w_21","w_22","w_23","w_24","w_25","w_26","w_27","w_28","w_29","w_30","w_31","w_32","w_33","w_34","w_35","w_36","w_37","w_38","w_39","g_01","g_02","g_03","g_04","g_05","g_06","g_07","g_08","g_09","g_10","g_11","g_12","g_13","g_14","g_15","g_16","g_17","g_18","g_19","g_20","g_21","g_22","g_23","b_01","b_02","b_03","b_04","b_05","b_06","b_07","b_08","b_09","b_10","b_11","b_12","b_13","b_14","b_15","b_16","b_17","b_18","b_19","b_20","b_21","b_22","b_23","b_24","b_25","b_26","b_27","b_28","b_29","p_01","p_02","p_03","p_04","p_05","p_06","p_07","p_08","p_09","p_10","p_11","p_12","p_13","p_14","p_15","p_16","p_17","p_18","p_19","p_20","p_21","p_22","p_23","p_24","p_25","p_26","p_27","p_28","p_29","p_30","p_31","o_01","o_02","o_03","o_04","o_05","o_06","o_07","o_08","o_09","o_10","o_11","o_12","o_13","o_14","o_15","o_16","o_17","o_18","o_19","o_20","o_21","o_22","o_23","o_24","o_25","o_26","r_01","r_02","r_03","r_04","r_05","r_06","r_07","r_08","r_09","r_10","r_11","r_12","r_13","r_14","r_15","r_16","r_17","r_18","k_01","k_02","k_03","k_04","k_05","k_06","k_07","k_08","k_09","k_10","k_11","k_12","k_13","k_14","k_15","k_16","k_17","k_18","d_01","d_02","d_03","d_04","d_05","d_06","d_07","d_08","d_09","d_10","t_00","t_01","t_02","t_03","t_04","t_05","t_06","t_07","t_08","t_09","t_10","t_11","t_12","t_13","t_14","t_15","t_16","t_17","t_18","t_19","t_20","t_21","k_19","b_30","b_31","b_32","b_33","b_34","b_35","b_36","b_37","b_38","b_39","p_32","p_33","p_34","p_35","p_36","p_37","r_19","r_20","r_21","r_22","r_23","k_20","k_21","d_11","tw_01","tw_02","tw_03","tw_04","tw_05","tw_06","tw_07","tw_08","tw_09","tw_10","tw_11","tw_12","tw_13","tw_14","tc_01","tc_02","tc_03","tc_04","tc_05","tc_06","tc_07","tc_08","tc_09","tc_10","tc_11","tc_12","tc_13","tc_14","ts_01","ts_02","ts_03","ts_04","ts_05","ts_06","ts_07","ts_08","ts_09","ts_10","ts_11","ts_12","ts_13","ts_14","tp_01","tp_02","tp_03","tp_04","tp_05","tp_06","tp_07","tp_08","tp_09","tp_10","tp_11","tp_12","tp_13","tp_14"];
   const CASINO_EXCLUSIVE_IDS = ["c_r01","c_r02","c_r03","c_r04","c_k01","c_k02","c_k03","c_k04","c_d01"];
@@ -514,14 +691,28 @@ window.TLR_CATALOG = (function () {
     { id: "ach_casino_king", name: "赌场之王", versionTag: "2.0", badge: "♦", condition: "在收藏室集齐并激活「暗夜赌城 · 赌场之王」全部 9 件赌场限定藏品。", lockedHint: "扳指、金牙、左轮、黑桃A、灌铅骰与西部星徽……把四位庄家的镇桌之宝统统收进你的展柜吧！", lore: "九件暗夜赌城秘宝尽数归位！从今往后，这间赌场的规则由你书写！", musicStyle: "CasinoKingTheme", color: "#DAA834", glow: "#FFE080" },
     { id: "ach_laobing_trilogy", name: "老冰三部曲", versionTag: "2.0", badge: "冰", condition: "在收藏室同时集齐并激活「老冰套 1.0」、「老冰套 2.0」与「老冰套 3.0」。", lockedHint: "从笔记本、防火外衣到破损方向盘与香辣豆汁——见证渡鸦工坊头号传奇人物的三段完全体进化！", lore: "老冰 1.0、2.0、3.0 三套齐鸣！工坊里回荡着香辣豆汁与狂飙引擎的交响乐！", musicStyle: "LaobingTrilogyTheme", color: "#62C6F8", glow: "#AEE8FF" },
     { id: "ach_anime_trio", name: "略有涉猎", versionTag: "2.0", badge: "涉", condition: "在收藏室同时集齐并激活「忍者之神」、「大海贼」与「先打懦夫后打药」三大跨界套装。", lockedHint: "木叶的护额、伟大航路的草帽、零号大坝的撤离烟雾……三大传奇次元在展柜中齐聚之时，全能收藏家觉醒！", lore: "火影、海贼、三角洲我都略有涉猎！★ 特殊效果：自由展柜永久扩充至 60 格，相同物品三合一合成成功率 +6.66%！", musicStyle: "AnimeTrioTheme", color: "#48B898", glow: "#94F2D4" },
+    { id: "ach_super_druid", name: "超级德鲁伊", versionTag: "2.0", badge: "森", condition: "集齐全部 9 种宠物（哈吉咪/旋风鸟/火箭浣熊/QB企鹅/短皮包冰老弟/长皮包冰老弟/黑洞狼/太阳鸟/小树人），且每种均至少有 1 只达到【究极进化体】及以上。", lockedHint: "从软萌幼崽一路培育进化至缠绕星焰与光带的究极神兽——当全部九大生灵在你的宠物乐园齐聚觉醒之时，自然之王加冕！", lore: "九灵齐鸣，万兽归心！你已晋升传奇「超级德鲁伊」！★ 特殊效果：宠物工作带回藏品概率 +50%，全部宠物提供的仿真战力额外 +20%！", musicStyle: "SuperDruidTheme", color: "#34C476", glow: "#94FABC" },
     { id: "ach_raven_king_2", name: "渡鸦王 2.0", versionTag: "2.0", badge: "♕", condition: "解锁殿堂中其余全部 2.0 时代至尊成就。", lockedHint: "唯有同时征服博物图鉴、传奇套装、暗夜大赌场与跨界次元的绝世王者，方能加冕「渡鸦王 2.0」！", lore: "群星礼赞，暗夜加冕！你已登顶 2.0 时代至高王座，成就永恒传奇「渡鸦王 2.0」！", musicStyle: "RavenKingCoronation", color: "#FFC44E", glow: "#FFECA4" }
   ];
   const ACHIEVEMENT_BY_ID = {};
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.2.0",
+      date: "最新更新",
+      title: "168件美食电竞大扩充 · 宠物五阶酷炫进化 · 宠物打工带货与战力 · 超级德鲁伊",
+      reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
+      items: [
+        "新增 168 件麦当劳、肯德基、CF、LOL、APEX 趣味藏品（白50/绿30/蓝28/金22/红20/粉15/黑3，含黑色遗留【纵横棋盘 - 18,888币】），全图鉴跃升至 577 件！",
+        "宠物系统大升级：最多可收养 10 只宠物！新增 3 只新宠【黑洞狼】【太阳鸟】【小树人】（共 9 种 × 6 配色），开放【幼年体 → 成长体 → 完全体 → 究极进化体 → 终极进化体】五阶进化，每次进化名称与外观华丽蜕变，究极/终极缠绕彩色粒子、焰云与光带！",
+        "短皮包冰老弟 / 长皮包冰老弟终极形态拥有一黑一白双分支：【🖤 皮包王】与【🤍 无皮包者】，可自由选择觉醒路线！",
+        "宠物工作随机带回收集品（进化阶段越高品质越逆天！），且每只宠物直接提供高额仿真战力加成！",
+        "推出新成就【🌿 超级德鲁伊】（集齐全部 9 种宠物并均达究极进化体以上）：专属森林凯旋 BGM + 宠物工作带货概率 +50%、宠物仿真战力 +20%！"
+      ]
+    },
+    {
       version: "v3.1.0",
-      date: "重磅大更新",
+      date: "历史大更新",
       title: "渡鸦宠物乐园 · 宝可梦套装(69件) · 幸运蜡烛 & 跨品强化合成",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [
@@ -739,5 +930,5 @@ window.TLR_CATALOG = (function () {
       ]
     }
   ];
-  return { APP_VERSION, SHEET_COLS, SHEET_ROWS, CURRENT_UPDATE_REWARD, RAVEN_SKINS, LUCKY_CANDLE_PRICE, CASINO_CLOSED, PET_COLOR_NAMES, PET_SPECIES, PET_FEEDS, RARITIES, ITEMS, V1_CODEX_IDS, CASINO_EXCLUSIVE_IDS, DAILY_QUESTS, ROLE_SETS, ITEM_BY_ID, ITEMS_BY_RARITY, TAROT_IDS, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ANNOUNCEMENTS };
+  return { APP_VERSION, SHEET_COLS, SHEET_ROWS, CURRENT_UPDATE_REWARD, RAVEN_SKINS, LUCKY_CANDLE_PRICE, CASINO_CLOSED, PET_SHEET_COLS, PET_SHEET_ROWS, PET_MAX_ADOPTED, PET_STAGE_NAMES, PET_EVO_REQ_LEVELS, PET_EVO_COSTS, PET_COLOR_NAMES, PET_SPECIES, PET_FEEDS, RARITIES, ITEMS, V1_CODEX_IDS, CASINO_EXCLUSIVE_IDS, DAILY_QUESTS, ROLE_SETS, ITEM_BY_ID, ITEMS_BY_RARITY, TAROT_IDS, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ANNOUNCEMENTS };
 })();

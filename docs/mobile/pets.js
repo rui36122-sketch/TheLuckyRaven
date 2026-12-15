@@ -1,358 +1,770 @@
-// 渡鸦宠物乐园 · 手机 PWA 完整模块（100% 同步 PC v3.1.0 宠物蛋/加速孵化/6种多色萌宠/豪华饲料/3款互动小游戏）
-(function () {
+// v3.2.0 渡鸦宠物乐园（手机 PWA 版 · 与 PC 端 v3.2.0 100% 同步：10宠上限/9宠6色/五阶酷炫进化/双分支皮包王&无皮包者/宠物打工带货/仿真战力/超级德鲁伊）
+window.TLR_PETS = (function () {
   const CAT = window.TLR_CATALOG;
-  const ENG = window.TLR_ENGINE;
-  const Proto = ENG.MobileGameEngine.prototype;
-
-  const HATCH_SECONDS = 3600;
-  const INSTANT_COINS = 80000;
+  const HATCH_TOTAL_SEC = 3600;
+  const INSTANT_HATCH_COINS = 80000;
   const MAX_EGGS = 12;
+  const MAX_ADOPTED = CAT.PET_MAX_ADOPTED || 10;
+  const EVO_REQ_LEVELS = CAT.PET_EVO_REQ_LEVELS || [1, 3, 6, 10, 15];
+  const EVO_COSTS = CAT.PET_EVO_COSTS || [0, 15000, 45000, 100000, 250000];
+  const STAGE_NAMES = CAT.PET_STAGE_NAMES || ['幼年体', '成长体', '完全体', '究极进化体', '终极进化体'];
+  const SHEET_COLS = CAT.PET_SHEET_COLS || 6;
+  const SHEET_ROWS = CAT.PET_SHEET_ROWS || 46;
 
-  function uid() { return (Date.now().toString(16) + Math.random().toString(16).slice(2, 10)).slice(0, 16); }
-  function expNeed(lv) { return 100 + (Math.max(1, lv) - 1) * 90; }
-  function stageLbl(lv) { return lv >= 10 ? '✦ 闪耀完全体' : (lv >= 5 ? '★ 元气少年' : '✿ 萌芽幼崽'); }
-  function spDef(id) { return (CAT.PET_SPECIES || []).find((x) => x.id === id) || (CAT.PET_SPECIES && CAT.PET_SPECIES[0]) || { id: 'hajimi', col: 0, name: '哈吉咪', quotes: ['喵呜～'] }; }
-  function colorName(ci) { return (CAT.PET_COLOR_NAMES && CAT.PET_COLOR_NAMES[ci]) || '经典原色'; }
-  function remSec(egg) {
-    const st = Date.parse(egg.HatchStartUtc || '') || Date.now();
-    const el = Math.max(0, Math.floor((Date.now() - st) / 1000)) + (egg.ReducedSeconds || 0);
-    return Math.max(0, HATCH_SECONDS - el);
+  function uid() {
+    return (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)).replace(/[^a-z0-9]/gi, '');
   }
-  function instantCost(rem) { return rem <= 0 ? 0 : Math.max(100, Math.ceil(INSTANT_COINS * Math.min(1, rem / HATCH_SECONDS))); }
 
-  Proto._ensurePets = function () {
-    if (!this.data.Pets) this.data.Pets = { ActivePetUid: '', Eggs: [], Pets: [], Feeds: [], TotalMiniGamesPlayed: 0, BestCatchScore: 0 };
-    const p = this.data.Pets;
-    if (!Array.isArray(p.Eggs)) p.Eggs = [];
-    if (!Array.isArray(p.Pets)) p.Pets = [];
-    if (!Array.isArray(p.Feeds)) p.Feeds = [];
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function getSpecies(id) {
+    return (CAT.PET_SPECIES || []).find((s) => s.id === id) || (CAT.PET_SPECIES && CAT.PET_SPECIES[0]) || {
+      id: 'hajimi', idx: 0, name: '哈吉咪', stageNames: ['哈吉咪'], quotes: ['喵呜～'], aura: '#FF86B8'
+    };
+  }
+
+  function getFeed(id) {
+    return (CAT.PET_FEEDS || []).find((f) => f.id === id) || null;
+  }
+
+  function getColorName(ci) {
+    const arr = CAT.PET_COLOR_NAMES || ['经典原色'];
+    return arr[(ci >= 0 && ci < arr.length) ? ci : 0];
+  }
+
+  function expToNext(lv) {
+    return 100 + Math.max(0, (lv || 1) - 1) * 90;
+  }
+
+  function stageLabel(stage) {
+    const st = Math.max(0, Math.min(4, stage | 0));
+    return ['✿ 幼年体', '★ 成长体', '✦ 完全体', '🔥 究极进化体', '👑 终极进化体'][st];
+  }
+
+  function getPetDisplayName(pet) {
+    if (!pet) return '神秘宠物';
+    const sp = getSpecies(pet.SpeciesId);
+    const st = Math.max(0, Math.min(4, pet.EvolutionStage | 0));
+    if (st === 4 && sp.hasDualBranch) {
+      return (pet.UltimateBranch === 2) ? (sp.lightName || '无皮包者') : (sp.darkName || '皮包王');
+    }
+    if (sp.stageNames && sp.stageNames[st]) return sp.stageNames[st];
+    return sp.name;
+  }
+
+  function hasSuperDruid(engine) {
+    return ((engine && engine.data && engine.data.Achievements) || []).some((a) => a.Id === 'ach_super_druid');
+  }
+
+  function calcSinglePetPower(pet, druidActive) {
+    if (!pet) return 0;
+    const lv = Math.max(1, pet.Level | 0);
+    const st = Math.max(0, Math.min(4, pet.EvolutionStage | 0));
+    let base = 500 + lv * 120;
+    if (st === 1) base = 2000 + lv * 350;
+    else if (st === 2) base = 6000 + lv * 800;
+    else if (st === 3) base = 18000 + lv * 1800;
+    else if (st >= 4) base = 45000 + lv * 3500;
+    return druidActive ? Math.round(base * 1.20) : base;
+  }
+
+  function ensurePets(engine) {
+    if (!engine.data.Pets || typeof engine.data.Pets !== 'object') {
+      engine.data.Pets = { ActivePetUid: '', Eggs: [], Pets: [], Feeds: [], TotalMiniGamesPlayed: 0, BestCatchScore: 0 };
+    }
+    const pd = engine.data.Pets;
+    if (!Array.isArray(pd.Eggs)) pd.Eggs = [];
+    if (!Array.isArray(pd.Pets)) pd.Pets = [];
+    if (!Array.isArray(pd.Feeds)) pd.Feeds = [];
     const now = Date.now();
-    p.Pets.forEach((pet) => {
-      if (!pet.Level || pet.Level < 1) pet.Level = 1;
-      const last = Date.parse(pet.LastDecayUtc || '') || now;
-      const hrs = (now - last) / 3600000;
-      if (hrs >= 2) {
-        const st = Math.min(18, Math.floor(hrs / 2));
-        pet.Hunger = Math.max(15, (pet.Hunger || 80) - st * 4);
-        pet.Mood = Math.max(20, (pet.Mood || 80) - st * 3);
-        pet.LastDecayUtc = new Date(now).toISOString();
+    pd.Pets.forEach((p) => {
+      if (!p.Level || p.Level < 1) p.Level = 1;
+      if (typeof p.EvolutionStage !== 'number') p.EvolutionStage = 0;
+      p.EvolutionStage = Math.max(0, Math.min(4, p.EvolutionStage | 0));
+      if (typeof p.UltimateBranch !== 'number') p.UltimateBranch = 0;
+      if (!p.Nickname) p.Nickname = getPetDisplayName(p);
+      const last = p.LastDecayUtc ? Date.parse(p.LastDecayUtc) : 0;
+      if (!last || isNaN(last)) {
+        p.LastDecayUtc = new Date(now).toISOString();
+      } else {
+        const hrs = (now - last) / 3600000;
+        if (hrs >= 2) {
+          const steps = Math.min(18, Math.floor(hrs / 2));
+          p.Hunger = Math.max(15, (p.Hunger | 0) - steps * 4);
+          p.Mood = Math.max(20, (p.Mood | 0) - steps * 3);
+          p.LastDecayUtc = new Date(now).toISOString();
+        }
       }
     });
-    return p;
-  };
-  Proto._tryRollPetEgg = function (boxRarity) {
-    const p = this._ensurePets();
-    if (p.Eggs.length >= MAX_EGGS) return false;
-    const prob = boxRarity >= 4 ? 0.038 : 0.025;
-    if (Math.random() >= prob) return false;
-    const iso = new Date().toISOString();
-    p.Eggs.push({ Uid: uid(), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 0 });
-    return true;
-  };
-  Proto.getReadyEggCount = function () {
-    const p = this._ensurePets();
-    return p.Eggs.filter((e) => remSec(e) <= 0).length;
-  };
-  Proto._grantPetExp = function (pet, add) {
-    let up = 0;
-    pet.Exp = (pet.Exp || 0) + Math.max(0, add);
-    while (pet.Exp >= expNeed(pet.Level)) { pet.Exp -= expNeed(pet.Level); pet.Level++; up++; }
-    return up;
-  };
-  Proto.accelerateEgg = function (eggUid, spendCoins) {
-    const p = this._ensurePets();
-    const egg = p.Eggs.find((e) => e.Uid === eggUid);
-    if (!egg) return { ok: false, message: '未找到宠物蛋' };
-    const rem = remSec(egg);
-    if (rem <= 0) return { ok: true, message: '宠物蛋已就绪，快点击破壳！' };
-    const full = instantCost(rem);
-    const pay = (!spendCoins || spendCoins >= full) ? full : spendCoins;
-    if (this.data.Coins < pay) return { ok: false, message: `仿真币不足（需 ${pay.toLocaleString()} 币）` };
-    this.data.Coins -= pay;
-    if (pay >= full) egg.ReducedSeconds = (egg.ReducedSeconds || 0) + rem + 10;
-    else egg.ReducedSeconds = (egg.ReducedSeconds || 0) + Math.max(1, Math.round(HATCH_SECONDS * (pay / INSTANT_COINS)));
-    this.save(); this.emit();
-    return { ok: true, message: remSec(egg) <= 0 ? `⚡ 投入 ${pay.toLocaleString()} 币，宠物蛋裂开可破壳啦！` : `⚡ 投入 ${pay.toLocaleString()} 币加速成功！` };
-  };
-  Proto.hatchEgg = function (eggUid) {
-    const p = this._ensurePets();
-    const idx = p.Eggs.findIndex((e) => e.Uid === eggUid);
-    if (idx < 0) return { ok: false, message: '未找到宠物蛋' };
-    const rem = remSec(p.Eggs[idx]);
-    if (rem > 0) return { ok: false, message: `还需 ${Math.floor(rem / 60)}分${rem % 60}秒` };
-    p.Eggs.splice(idx, 1);
-    const sp = CAT.PET_SPECIES[Math.floor(Math.random() * CAT.PET_SPECIES.length)];
-    const ci = Math.floor(Math.random() * CAT.PET_COLOR_NAMES.length);
-    const pet = {
-      Uid: uid(), SpeciesId: sp.id, ColorVariant: ci, Nickname: sp.name,
-      Level: 1, Exp: 0, Hunger: 85, Mood: 90, Affinity: 10,
-      HatchedAt: new Date().toLocaleString(), LastDecayUtc: new Date().toISOString()
-    };
-    p.Pets.push(pet);
-    if (!p.ActivePetUid) p.ActivePetUid = pet.Uid;
-    this.save(); this.emit();
-    return { ok: true, pet, message: `🎉 咔嚓破壳！欢迎【${colorName(ci)} · ${sp.name}】！` };
-  };
-  Proto.buyPetFeed = function (feedId) {
-    const p = this._ensurePets();
-    const fd = (CAT.PET_FEEDS || []).find((x) => x.id === feedId);
-    if (!fd) return { ok: false, message: '未知饲料' };
-    if (this.data.Coins < fd.price) return { ok: false, message: `仿真币不足（需 ${fd.price.toLocaleString()} 币）` };
-    this.data.Coins -= fd.price;
-    let sl = p.Feeds.find((x) => x.FeedId === feedId);
-    if (!sl) { sl = { FeedId: feedId, Count: 0 }; p.Feeds.push(sl); }
-    sl.Count++;
-    this.save(); this.emit();
-    return { ok: true, message: `🛍 购入「${fd.name}」×1（库存 ${sl.Count}）` };
-  };
-  Proto.feedPet = function (petUid, feedId) {
-    const p = this._ensurePets();
-    const pet = p.Pets.find((x) => x.Uid === petUid) || p.Pets[0];
-    if (!pet) return { ok: false, message: '还没有宠物哦' };
-    const fd = (CAT.PET_FEEDS || []).find((x) => x.id === feedId);
-    const sl = p.Feeds.find((x) => x.FeedId === feedId);
-    if (!fd || !sl || sl.Count <= 0) return { ok: false, message: '库存不足，请先购买饲料！' };
-    sl.Count--;
-    pet.Hunger = Math.min(100, (pet.Hunger || 0) + fd.hunger);
-    pet.Mood = Math.min(100, (pet.Mood || 0) + fd.mood);
-    pet.Affinity = (pet.Affinity || 0) + fd.affinity;
-    const up = this._grantPetExp(pet, fd.exp);
-    this.save(); this.emit();
-    return { ok: true, up, message: up > 0 ? `✨ 喂食升级！【${pet.Nickname}】升至 Lv.${pet.Level}！` : `🍖 喂食「${fd.name}」成功！经验 +${fd.exp}` };
-  };
-  Proto.touchPet = function (petUid) {
-    const p = this._ensurePets();
-    const pet = p.Pets.find((x) => x.Uid === petUid) || p.Pets[0];
-    if (!pet) return { ok: false, message: '先孵化一只宠物吧！' };
-    const sp = spDef(pet.SpeciesId);
-    const quote = sp.quotes[Math.floor(Math.random() * sp.quotes.length)];
-    pet.Mood = Math.min(100, (pet.Mood || 0) + 5);
-    pet.Affinity = (pet.Affinity || 0) + 2;
-    this._grantPetExp(pet, 6);
-    this.save(); this.emit();
-    return { ok: true, quote, message: `💕 【${pet.Nickname}】开心地蹭了蹭你！` };
-  };
-  Proto.playPetRps = function (petUid, mv) {
-    const p = this._ensurePets();
-    const pet = p.Pets.find((x) => x.Uid === petUid) || p.Pets[0];
-    if (!pet) return { ok: false, message: '请先拥有宠物' };
-    if ((pet.Hunger || 0) < 8) return { ok: false, message: '宠物肚子饿啦（饱食不足8），先喂点零食吧！' };
-    pet.Hunger -= 8;
-    const pm = Math.floor(Math.random() * 3);
-    const out = mv === pm ? 0 : (((mv === 0 && pm === 2) || (mv === 1 && pm === 0) || (mv === 2 && pm === 1)) ? 1 : -1);
-    const exp = out === 1 ? 45 : (out === 0 ? 25 : 18);
-    pet.Mood = Math.min(100, (pet.Mood || 0) + (out === 1 ? 14 : 6));
-    pet.Affinity = (pet.Affinity || 0) + (out === 1 ? 10 : 5);
-    p.TotalMiniGamesPlayed = (p.TotalMiniGamesPlayed || 0) + 1;
-    const up = this._grantPetExp(pet, exp);
-    let bonus = '';
-    if (out === 1 && Math.random() < 0.18) { this._createBox(Math.random() < 0.35 ? 2 : 1, '宠物猜拳彩蛋'); bonus = ' + 🎁宠物叼来1个礼盒！'; }
-    this.save(); this.emit();
-    const ns = ['✌剪刀', '✊石头', '🖐布'];
-    return { ok: true, message: `你${ns[mv]} vs 宠物${ns[pm]} → ${out === 1 ? '🎉你赢啦' : (out === 0 ? '🤝平局' : '😜宠物赢')}！经验+${exp}${up > 0 ? ` ★Lv.${pet.Level}` : ''}${bonus}` };
-  };
-  Proto.playPetShell = function (petUid, cup) {
-    const p = this._ensurePets();
-    const pet = p.Pets.find((x) => x.Uid === petUid) || p.Pets[0];
-    if (!pet) return { ok: false, message: '请先拥有宠物' };
-    if ((pet.Hunger || 0) < 10) return { ok: false, message: '饱食度不足 10，先喂食吧！' };
-    pet.Hunger -= 10;
-    const prize = Math.floor(Math.random() * 3);
-    const won = cup === prize;
-    const exp = won ? 75 : 22;
-    pet.Mood = Math.min(100, (pet.Mood || 0) + (won ? 20 : 6));
-    pet.Affinity = (pet.Affinity || 0) + (won ? 16 : 6);
-    p.TotalMiniGamesPlayed = (p.TotalMiniGamesPlayed || 0) + 1;
-    const up = this._grantPetExp(pet, exp);
-    let bonus = '';
-    if (won && Math.random() < 0.22) { this._createBox(2, '宠物藏零食寻宝彩蛋'); bonus = ' + 🎁翻出1个蓝礼盒！'; }
-    this.save(); this.emit();
-    return { ok: true, message: won ? `🎯 猜中 ${prize + 1} 号杯！经验+${exp}${up > 0 ? ` ★Lv.${pet.Level}` : ''}${bonus}` : `😅 零食在 ${prize + 1} 号杯！经验+${exp}` };
-  };
-  Proto.submitPetCatch = function (petUid, score) {
-    const p = this._ensurePets();
-    const pet = p.Pets.find((x) => x.Uid === petUid) || p.Pets[0];
-    if (!pet) return { ok: false, message: '请先拥有宠物' };
-    if ((pet.Hunger || 0) < 12) return { ok: false, message: '饱食度不足 12，先喂食吧！' };
-    pet.Hunger -= 12;
-    score = Math.max(0, Math.min(40, score || 0));
-    const exp = 20 + score * 12;
-    pet.Mood = Math.min(100, (pet.Mood || 0) + Math.min(35, 10 + score * 2));
-    pet.Affinity = (pet.Affinity || 0) + 6 + score * 2;
-    p.TotalMiniGamesPlayed = (p.TotalMiniGamesPlayed || 0) + 1;
-    if (score > (p.BestCatchScore || 0)) p.BestCatchScore = score;
-    const up = this._grantPetExp(pet, exp);
-    let bonus = '';
-    if (score >= 10 && Math.random() < 0.30) { this._createBox(score >= 16 ? 3 : 2, '宠物反应挑战彩蛋'); bonus = ' + 🎁高分赠礼盒！'; }
-    this.save(); this.emit();
-    return { ok: true, message: `⭐ 拍拍乐得分 ${score}！经验+${exp}${up > 0 ? ` ★Lv.${pet.Level}` : ''}${bonus}` };
-  };
-
-  // ==================== 手机端宠物乐园 UI ====================
-  const pui = { sub: 'games', game: 'rps', bubble: '主人来陪我玩啦～记得买点豪华饲料喂我哦！', msg: '', catchOn: false, catchSec: 10, catchScore: 0, catchCell: -1, timer: null };
-
-  function petSpriteHtml(speciesId, colorIdx, size, level) {
-    const sp = spDef(speciesId);
-    const x = -(sp.col || 0) * size;
-    const y = -(colorIdx || 0) * size;
-    const crown = level >= 10 ? '<span style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:14px;">👑</span>' : (level >= 5 ? '<span style="position:absolute;top:-4px;right:-2px;font-size:12px;">⭐</span>' : '');
-    return `<span style="position:relative;display:inline-block;width:${size}px;height:${size}px;background:url('./assets/pets_sheet.png') no-repeat ${x}px ${y}px;background-size:${6 * size}px ${6 * size}px;image-rendering:pixelated;">${crown}</span>`;
+    return pd;
   }
 
-  function stopCatchTimer() {
-    if (pui.timer) { clearInterval(pui.timer); pui.timer = null; }
-    pui.catchOn = false; pui.catchCell = -1;
+  function countSuperDruidReadySpecies(engine) {
+    const pd = ensurePets(engine);
+    const set = {};
+    pd.Pets.forEach((p) => {
+      if (p && (p.EvolutionStage | 0) >= 3 && p.SpeciesId) set[p.SpeciesId] = true;
+    });
+    return (CAT.PET_SPECIES || []).filter((s) => !!set[s.id]).length;
   }
 
-  function renderPetsTab(main, engine, h) {
-    const p = engine._ensurePets();
-    const active = p.Pets.find((x) => x.Uid === p.ActivePetUid) || p.Pets[0] || null;
-    const feedMap = {};
-    p.Feeds.forEach((f) => { feedMap[f.FeedId] = f.Count; });
+  function checkSuperDruidCondition(engine) {
+    const total = (CAT.PET_SPECIES || []).length;
+    return total > 0 && countSuperDruidReadySpecies(engine) >= total;
+  }
 
-    const heroHtml = active ? `
-      <div class="card" style="background:linear-gradient(135deg,#FFF9EB,#FFF1D6);border:2px solid #E4A238;">
-        <div style="display:flex;gap:12px;align-items:center;">
-          <div id="btnPetTouch" style="cursor:pointer;padding:6px;border-radius:14px;background:#FFF4DC;border:1.8px solid #E4A238;">
-            ${petSpriteHtml(active.SpeciesId, active.ColorVariant, 74, active.Level)}
-          </div>
-          <div style="flex:1;min-width:0;">
-            <div style="font-size:14px;font-weight:900;">🐾 ${h.esc(active.Nickname)} <span style="font-size:11px;color:#A85416;">[${colorName(active.ColorVariant)} · Lv.${active.Level}]</span></div>
-            <div style="font-size:11px;color:var(--ink-sub);margin-top:2px;">${stageLbl(active.Level)} · 经验 ${active.Exp}/${expNeed(active.Level)}</div>
-            <div style="font-size:11px;font-weight:800;margin-top:4px;">🍖 饱食 ${active.Hunger}/100 · 😊 心情 ${active.Mood}/100 · 💕 亲密 ${active.Affinity}</div>
-          </div>
-        </div>
-        <div style="margin-top:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,0.75);font-size:11.5px;color:#8A4A18;font-weight:700;">💬 「${h.esc(pui.bubble)}」</div>
-        ${pui.msg ? `<div style="margin-top:5px;font-size:11.5px;font-weight:800;color:var(--leaf-dark);">${h.esc(pui.msg)}</div>` : ''}
-        ${p.Pets.length > 1 ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
-          ${p.Pets.map((pi) => `<button class="btn btn-xs ${pi.Uid === active.Uid ? 'btn-gold' : 'btn-muted'} pet-pick" data-u="${pi.Uid}">${h.esc(pi.Nickname)} Lv.${pi.Level}</button>`).join('')}
-        </div>` : ''}
-      </div>` : `
-      <div class="card" style="background:#FFF8E8;border:2px solid #E4A238;text-align:center;">
-        <div style="font-size:14.5px;font-weight:900;">🥚 渡鸦宠物乐园 · 还没有萌宠哦！</div>
-        <div style="font-size:12px;color:var(--ink-sub);margin-top:6px;line-height:1.5;">开礼盒有小概率掉神秘宠物蛋（当前 ${p.Eggs.length} 颗）！1 小时孵化，80,000 币直接破壳！</div>
-      </div>`;
+  function getTotalPetsPower(engine) {
+    const pd = ensurePets(engine);
+    const druid = hasSuperDruid(engine);
+    return pd.Pets.reduce((acc, p) => acc + calcSinglePetPower(p, druid), 0);
+  }
 
-    const subBar = `
-      <div class="subtabs">
-        <button class="subtab${pui.sub === 'games' ? ' active' : ''}" data-psub="games">🎮 小游戏</button>
-        <button class="subtab${pui.sub === 'eggs' ? ' active' : ''}" data-psub="eggs">🥚 孵化室(${p.Eggs.length})</button>
-        <button class="subtab${pui.sub === 'shop' ? ' active' : ''}" data-psub="shop">🍖 饲料商店</button>
-      </div>`;
+  function rollWorkRarityByStage(stage) {
+    const r = Math.random() * 100;
+    if (stage <= 0) return r < 55 ? 0 : (r < 87 ? 1 : (r < 98 ? 2 : 3));
+    if (stage === 1) return r < 42 ? 1 : (r < 78 ? 2 : (r < 95 ? 3 : 4));
+    if (stage === 2) return r < 35 ? 2 : (r < 70 ? 3 : (r < 93 ? 4 : 5));
+    if (stage === 3) return r < 28 ? 3 : (r < 66 ? 4 : (r < 92 ? 5 : 6));
+    return r < 35 ? 4 : (r < 77 ? 5 : (r < 96 ? 6 : 7));
+  }
 
-    let body = '';
-    if (pui.sub === 'games') {
-      body = `
-        <div class="card">
-          <div style="display:flex;gap:6px;margin-bottom:10px;">
-            <button class="btn btn-xs ${pui.game === 'rps' ? 'btn-coral' : 'btn-muted'} p-gm" data-g="rps" style="flex:1;">✌ 猜拳</button>
-            <button class="btn btn-xs ${pui.game === 'shell' ? 'btn-coral' : 'btn-muted'} p-gm" data-g="shell" style="flex:1;">🥤 藏零食</button>
-            <button class="btn btn-xs ${pui.game === 'catch' ? 'btn-coral' : 'btn-muted'} p-gm" data-g="catch" style="flex:1;">⭐ 拍拍乐</button>
-          </div>
-          ${!active ? '<div style="font-size:12px;color:var(--ink-sub);text-align:center;padding:18px;">先在孵化室孵出一只萌宠再来玩吧！</div>'
-          : pui.game === 'rps' ? `
-            <div style="font-size:12px;color:var(--ink-sub);margin-bottom:8px;">耗 8 饱食 · 胜出经验 +45，18% 几率让宠物叼来幸运礼盒！</div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-              <button class="btn btn-gold p-rps" data-m="0">✌ 剪刀</button>
-              <button class="btn btn-gold p-rps" data-m="1">✊ 石头</button>
-              <button class="btn btn-gold p-rps" data-m="2">🖐 布</button>
-            </div>`
-          : pui.game === 'shell' ? `
-            <div style="font-size:12px;color:var(--ink-sub);margin-bottom:8px;">耗 10 饱食 · 猜中藏零食的杯子得经验 +75，22% 几率翻出蓝礼盒！</div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-              <button class="btn btn-leaf p-shell" data-c="0">🥤 1号杯</button>
-              <button class="btn btn-leaf p-shell" data-c="1">🥤 2号杯</button>
-              <button class="btn btn-leaf p-shell" data-c="2">🥤 3号杯</button>
-            </div>`
-          : `
-            <div style="font-size:12px;color:var(--ink-sub);margin-bottom:8px;">耗 12 饱食 · 10 秒内狂点亮起的 ⭐ 星星（最高分：${p.BestCatchScore || 0}）！</div>
-            ${!pui.catchOn ? '<button class="btn btn-leaf" style="width:100%;" id="btnPCatchGo">▶ 开始 10 秒反应挑战！</button>' : `
-              <div style="font-size:13px;font-weight:900;color:#C83A2E;margin-bottom:8px;text-align:center;">⏱ 剩余 ${pui.catchSec} 秒 · ⭐ 得分 ${pui.catchScore}</div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-                ${Array.from({ length: 9 }, (_, i) => `<button class="btn ${pui.catchCell === i ? 'btn-gold' : 'btn-muted'} p-ccell" data-i="${i}" style="height:48px;font-size:16px;">${pui.catchCell === i ? '⭐' : '·'}</button>`).join('')}
-              </div>`}`}
-        </div>`;
-    } else if (pui.sub === 'eggs') {
-      body = `
-        <div class="card">
-          <div style="font-size:12.5px;font-weight:900;margin-bottom:6px;">🥚 神秘宠物蛋（1小时自然孵化 · 80,000币直接破壳）</div>
-          ${p.Eggs.length === 0 ? '<div style="font-size:12px;color:var(--ink-sub);padding:12px 0;">暂无宠物蛋，快去开礼盒获取吧！</div>'
-          : p.Eggs.map((egg, i) => {
-            const rem = remSec(egg), ready = rem <= 0, full = instantCost(rem);
-            return `<div style="padding:10px;border-radius:12px;background:${ready ? '#ECFBF0' : 'var(--bg)'};border:1.5px solid ${ready ? 'var(--leaf-dark)' : 'var(--border)'};margin-bottom:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:13px;font-weight:900;">🥚 宠物蛋 #${i + 1}</span>
-                <span style="font-size:11.5px;font-weight:800;color:${ready ? 'var(--leaf-dark)' : 'var(--ink-sub)'};">${ready ? '✨ 已就绪！' : `⏳ ${Math.floor(rem / 60)}分${rem % 60}秒`}</span>
-              </div>
-              <div style="display:flex;gap:6px;margin-top:8px;">
-                ${ready ? `<button class="btn btn-sm btn-leaf p-hatch" data-u="${egg.Uid}" style="width:100%;">🎉 立即破壳孵化！</button>`
-                : `<button class="btn btn-xs btn-gold p-boost" data-u="${egg.Uid}" data-c="10000" style="flex:1;">⚡1万币加速</button>
-                   <button class="btn btn-xs btn-coral p-boost" data-u="${egg.Uid}" data-c="0" style="flex:1.2;">💥${full.toLocaleString()}币破壳</button>`}
-              </div>
-            </div>`;
-          }).join('')}
-        </div>`;
-    } else {
-      body = `
-        <div class="card">
-          <div style="font-size:13px;font-weight:900;margin-bottom:8px;">🍖 渡鸦豪华宠物饲料商店</div>
-          ${(CAT.PET_FEEDS || []).map((fd) => {
-            const cnt = feedMap[fd.id] || 0;
-            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-radius:11px;background:var(--bg);border:1.5px solid var(--border);margin-bottom:7px;">
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:12.5px;font-weight:900;">${h.esc(fd.name)} <span style="color:#A85416;">(库存 ${cnt})</span></div>
-                <div style="font-size:10.8px;color:var(--ink-sub);margin-top:2px;">${h.esc(fd.desc)}</div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:4px;">
-                <button class="btn btn-xs btn-gold p-buyf" data-f="${fd.id}">买 ${fd.price.toLocaleString()}币</button>
-                <button class="btn btn-xs ${active && cnt > 0 ? 'btn-leaf' : 'btn-muted'} p-usef" data-f="${fd.id}" ${active && cnt > 0 ? '' : 'disabled'}>🍖 喂食</button>
-              </div>
-            </div>`;
-          }).join('')}
-        </div>`;
+  function tryRollPetWorkFind(engine, baseChance) {
+    const pd = ensurePets(engine);
+    if (!pd.Pets.length) return null;
+    let chance = (baseChance || 0.012) + Math.max(0, pd.Pets.length - 1) * 0.0008;
+    if (hasSuperDruid(engine)) chance *= 1.5;
+    if (Math.random() >= chance) return null;
+
+    let totalW = 0;
+    pd.Pets.forEach((p) => { totalW += 1 + (p.EvolutionStage | 0) * 1.5; });
+    let pick = Math.random() * totalW;
+    let chosen = pd.Pets[0];
+    for (let i = 0; i < pd.Pets.length; i++) {
+      pick -= (1 + (pd.Pets[i].EvolutionStage | 0) * 1.5);
+      if (pick <= 0) { chosen = pd.Pets[i]; break; }
     }
 
-    main.innerHTML = heroHtml + subBar + body;
+    const tier = rollWorkRarityByStage(chosen.EvolutionStage | 0);
+    const pool = (CAT.ITEMS_BY_RARITY[tier] || []).filter((it) => !it.excludeDrops && !it.casinoExclusive);
+    const list = pool.length ? pool : (CAT.ITEMS_BY_RARITY[tier] || []);
+    if (!list.length) return null;
+    const item = list[Math.floor(Math.random() * list.length)];
+    const isNew = engine._addNormalItem(item.id);
+    return { petName: getPetDisplayName(chosen), petStage: chosen.EvolutionStage | 0, item, isNew };
+  }
 
+  function eggRemainingSec(egg) {
+    const start = egg.HatchStartUtc ? Date.parse(egg.HatchStartUtc) : Date.now();
+    const elapsed = Math.max(0, Math.floor((Date.now() - (isNaN(start) ? Date.now() : start)) / 1000)) + Math.max(0, egg.ReducedSeconds | 0);
+    return Math.max(0, HATCH_TOTAL_SEC - elapsed);
+  }
+
+  function instantCost(remSec) {
+    if (remSec <= 0) return 0;
+    return Math.max(100, Math.ceil(INSTANT_HATCH_COINS * Math.min(1, remSec / HATCH_TOTAL_SEC)));
+  }
+
+  function grantExp(pet, add) {
+    let up = 0;
+    pet.Exp = (pet.Exp | 0) + Math.max(0, add | 0);
+    while (pet.Exp >= expToNext(pet.Level)) {
+      pet.Exp -= expToNext(pet.Level);
+      pet.Level++;
+      up++;
+    }
+    return up;
+  }
+
+  function petSpriteHtml(speciesId, colorVariant, size, stage, branch) {
+    const sp = getSpecies(speciesId);
+    const st = Math.max(0, Math.min(4, stage | 0));
+    const br = branch | 0;
+    let col = Math.max(0, Math.min(SHEET_COLS - 1, colorVariant | 0));
+    let row = (sp.idx | 0) * 5 + st;
+    if (st === 4 && sp.hasDualBranch) {
+      row = SHEET_ROWS - 1;
+      col = (br === 2) ? 1 : 0;
+    }
+    const bgW = SHEET_COLS * size;
+    const bgH = SHEET_ROWS * size;
+    const aura = (st === 4 && sp.hasDualBranch)
+      ? (br === 2 ? '#84E0FF' : '#AC3EFF')
+      : (sp.aura || '#FFB84C');
+    const fxStyle = st >= 4
+      ? `filter:drop-shadow(0 0 8px ${aura}) drop-shadow(0 0 14px rgba(255,220,96,.85));`
+      : (st === 3 ? `filter:drop-shadow(0 0 6px ${aura});` : '');
+    return `<span style="display:inline-block;width:${size}px;height:${size}px;background-image:url('./assets/pets_sheet.png');background-size:${bgW}px ${bgH}px;background-position:-${col * size}px -${row * size}px;image-rendering:pixelated;${fxStyle}"></span>`;
+  }
+
+  function eggSpriteHtml(size) {
+    const bgW = 13 * size;
+    return `<span style="display:inline-block;width:${size}px;height:${size}px;background-image:url('./assets/ui_sheet.png');background-size:${bgW}px ${size}px;background-position:-${12 * size}px 0;image-rendering:pixelated;"></span>`;
+  }
+
+  // 运行时 UI 状态
+  const state = {
+    subTab: 0, // 0=小游戏, 1=孵化室, 2=豪华饲料
+    gameMode: 0, // 0=猜拳, 1=藏零食, 2=10秒拍拍乐
+    speech: '主人来陪我玩啦～进化到究极/终极形态会有超帅粒子焰云光带哦！',
+    status: '点击小宠物抚摸互动，或选择下方趣味小游戏陪它升级进化吧！',
+    catchRunning: false,
+    catchTimeLeft: 10.0,
+    catchScore: 0,
+    catchActiveCell: -1,
+    catchTimer: null,
+    catchCellTimer: null
+  };
+
+  function getActivePet(engine) {
+    const pd = ensurePets(engine);
+    let active = pd.Pets.find((p) => p.Uid === pd.ActivePetUid) || pd.Pets[0] || null;
+    if (active && pd.ActivePetUid !== active.Uid) pd.ActivePetUid = active.Uid;
+    return active;
+  }
+
+  function stopCatchGame() {
+    state.catchRunning = false;
+    state.catchActiveCell = -1;
+    if (state.catchTimer) { clearInterval(state.catchTimer); state.catchTimer = null; }
+    if (state.catchCellTimer) { clearInterval(state.catchCellTimer); state.catchCellTimer = null; }
+  }
+
+  function renderPetsTab(ctx) {
+    const { engine, audio, root, showToast, openModal, closeModal, render } = ctx;
+    const pd = ensurePets(engine);
+    const active = getActivePet(engine);
+    const druidActive = hasSuperDruid(engine);
+    const druidReady = countSuperDruidReadySpecies(engine);
+    const druidTotal = (CAT.PET_SPECIES || []).length;
+    const totalPetPower = getTotalPetsPower(engine);
+
+    const feedMap = {};
+    pd.Feeds.forEach((f) => { feedMap[f.FeedId] = f.Count | 0; });
+
+    let heroHtml = '';
+    if (active) {
+      const sp = getSpecies(active.SpeciesId);
+      const dispName = getPetDisplayName(active);
+      const st = active.EvolutionStage | 0;
+      const needExp = expToNext(active.Level);
+      const petPow = calcSinglePetPower(active, druidActive);
+      const isUlt = st >= 4;
+      const isMega = st >= 3;
+      const stageBg = isUlt
+        ? (active.UltimateBranch === 2
+          ? 'background:linear-gradient(135deg,#F0FAFF,#D8F1FF);border:2px solid #68C6FF;box-shadow:0 0 18px rgba(104,198,255,.55);'
+          : 'background:linear-gradient(135deg,#231A38,#3B2358);border:2px solid #F6C648;box-shadow:0 0 18px rgba(172,72,255,.55);')
+        : (isMega
+          ? 'background:linear-gradient(135deg,#2E2346,#46306B);border:2px solid #B676FF;box-shadow:0 0 14px rgba(182,118,255,.45);'
+          : 'background:#FFF2D6;border:2px solid #EAA844;');
+
+      let evoBtnHtml = '';
+      if (st < 4) {
+        const reqLv = EVO_REQ_LEVELS[st + 1] || 99;
+        const cost = EVO_COSTS[st + 1] || 0;
+        const canEvo = active.Level >= reqLv && engine.data.Coins >= cost;
+        const nextShort = (STAGE_NAMES[st + 1] || '').replace('进化体', '');
+        evoBtnHtml = `<button class="btn btn-xs" id="btnPetEvolve" style="${canEvo ? 'background:linear-gradient(90deg,#8E42E8,#C852D8);color:#fff;border-color:#6C22B8;' : 'background:#E4DDD2;color:#786E62;border-color:#C8BFA8;'}">${active.Level >= reqLv ? `⚡ 进化→${nextShort} (${cost.toLocaleString()}币)` : `🔒 Lv.${reqLv}可进化`}</button>`;
+      } else {
+        evoBtnHtml = `<span style="font-size:11px;font-weight:900;color:#B86B10;background:#FFF0BE;padding:4px 8px;border-radius:8px;border:1px solid #E4A832;">👑 终极形态满阶</span>`;
+      }
+
+      heroHtml = `
+        <div class="card" style="background:linear-gradient(135deg,#FFF9EB,#FDEEC9);border:2px solid #E8A844;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:#2E7D4E;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+            <span>⚔ 全宠战力 +${totalPetPower.toLocaleString()}${druidActive ? ' (德鲁伊+20%)' : ''}</span>
+            <span>🌿 超级德鲁伊 ${druidReady}/${druidTotal} · 🏠 ${pd.Pets.length}/${MAX_ADOPTED}只</span>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;">
+            <div id="petTouchAvatar" style="width:90px;height:90px;border-radius:16px;${stageBg}display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">
+              ${petSpriteHtml(active.SpeciesId, active.ColorVariant, 74, st, active.UltimateBranch)}
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:15px;font-weight:900;color:#4E2C12;">🐾 ${esc(dispName)} <span style="font-size:11px;color:#A65A1A;">[${esc(getColorName(active.ColorVariant))}]</span></div>
+              <div style="font-size:11.5px;font-weight:800;color:#7C38B8;margin-top:2px;">Lv.${active.Level} · ${stageLabel(st)} · 战力 +${petPow.toLocaleString()}</div>
+              <div style="font-size:11.5px;color:#9A4E16;margin:4px 0;background:#FFF4DC;padding:4px 8px;border-radius:8px;">💬 「${esc(state.speech)}」</div>
+              <div style="font-size:11px;color:#5B432E;">🍖 饱食 ${active.Hunger}/100 · 😊 心情 ${active.Mood}/100 · 💕 亲密 ${active.Affinity} · ⭐ ${active.Exp}/${needExp}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-gold btn-xs" id="btnPetTouch">👋 摸摸</button>
+            ${evoBtnHtml}
+            <button class="btn btn-xs" id="btnPetRelease" style="background:#FCEAE8;color:#B2322E;border-color:#DF9692;">🍃 放生</button>
+          </div>
+          ${pd.Pets.length > 1 ? `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+              ${pd.Pets.map((p) => {
+                const dn = getPetDisplayName(p);
+                const icon = (p.EvolutionStage | 0) >= 4 ? '👑' : ((p.EvolutionStage | 0) === 3 ? '🔥' : ((p.EvolutionStage | 0) === 2 ? '✦' : ''));
+                return `<button class="btn btn-xs pet-switch-btn" data-uid="${p.Uid}" style="${p.Uid === active.Uid ? 'background:#FFE4A0;border-color:#D89020;color:#6E3808;' : ''}">${icon}${esc(dn.slice(0, 5))}</button>`;
+              }).join('')}
+            </div>` : ''}
+          <div style="font-size:11.5px;color:#6A523B;margin-top:8px;">${esc(state.status)}</div>
+        </div>
+      `;
+    } else {
+      heroHtml = `
+        <div class="card" style="background:linear-gradient(135deg,#FFF9EB,#FDEEC9);border:2px solid #E8A844;text-align:center;">
+          <div style="margin-bottom:6px;">${eggSpriteHtml(64)}</div>
+          <div style="font-size:16px;font-weight:900;color:#5B3212;">🥚 渡鸦宠物乐园 · 还没有萌宠哦！</div>
+          <div style="font-size:12px;color:#7B5B3E;margin:6px 0 10px;">开礼盒掉宠物蛋（1h自然孵化 / 80,000币直破），最多收养 ${MAX_ADOPTED} 只！<br/>9种多色神宠（含黑洞狼/太阳鸟/小树人），五阶酷炫进化、打工带货、高额战力！</div>
+          <button class="btn btn-coral btn-sm" id="btnGoHatch">🥚 前往孵化室 (${pd.Eggs.length} 颗蛋)</button>
+        </div>
+      `;
+    }
+
+    let bodyHtml = '';
+    if (state.subTab === 0) {
+      if (!active) {
+        bodyHtml = `<div class="card" style="text-align:center;color:var(--ink-sub);padding:24px;">先在「孵化室」破壳一只可爱宠物，就能解锁 3 款互动小游戏啦！</div>`;
+      } else {
+        let mgHtml = '';
+        if (state.gameMode === 0) {
+          mgHtml = `
+            <div style="font-size:13px;font-weight:800;margin-bottom:4px;">✌ 猜拳大作战（耗 8 饱食 · 胜得 +45 经验 & 18% 掉礼盒）</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;">
+              <button class="btn btn-gold pet-rps-btn" data-m="0">✌ 剪刀</button>
+              <button class="btn btn-gold pet-rps-btn" data-m="1">✊ 石头</button>
+              <button class="btn btn-gold pet-rps-btn" data-m="2">🖐 布</button>
+            </div>
+          `;
+        } else if (state.gameMode === 1) {
+          mgHtml = `
+            <div style="font-size:13px;font-weight:800;margin-bottom:4px;">🥤 藏零食魔术（耗 10 饱食 · 猜中 +75 经验 & 22% 掉蓝盒）</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;">
+              <button class="btn pet-shell-btn" data-c="0" style="background:#ECF4FE;border-color:#5C98DC;color:#204E88;">🥤 1号杯</button>
+              <button class="btn pet-shell-btn" data-c="1" style="background:#ECF4FE;border-color:#5C98DC;color:#204E88;">🥤 2号杯</button>
+              <button class="btn pet-shell-btn" data-c="2" style="background:#ECF4FE;border-color:#5C98DC;color:#204E88;">🥤 3号杯</button>
+            </div>
+          `;
+        } else {
+          mgHtml = `
+            <div style="font-size:13px;font-weight:800;margin-bottom:4px;">⭐ 10秒反应拍拍乐（最高分 ${pd.BestCatchScore || 0} · 共玩 ${pd.TotalMiniGamesPlayed || 0} 场）</div>
+            <div style="font-size:11.5px;color:var(--ink-sub);margin-bottom:8px;">耗 12 饱食；10 秒内狂点亮起的 ⭐ 星星，得分越高经验越多，≥10 分几率送蓝/紫礼盒！</div>
+            ${!state.catchRunning
+              ? `<button class="btn btn-leaf" id="btnCatchStart" style="width:100%;">▶ 开始 10 秒反应挑战！</button>`
+              : `<div style="font-size:13px;font-weight:900;color:#C8462E;margin-bottom:8px;">⏱ 剩余 ${Math.max(0, state.catchTimeLeft).toFixed(1)} 秒 ｜ ⭐ 得分：${state.catchScore}</div>
+                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+                   ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `
+                     <button class="btn pet-catch-cell" data-i="${i}" style="height:54px;font-size:15px;${i === state.catchActiveCell ? 'background:#FFD64E;border-color:#D87C18;color:#763408;' : 'background:#F4EFE4;'}">${i === state.catchActiveCell ? '⭐ 点我!' : '·'}</button>
+                   `).join('')}
+                 </div>`}
+          `;
+        }
+        bodyHtml = `
+          <div class="card">
+            <div style="display:flex;gap:6px;margin-bottom:12px;">
+              <button class="btn btn-xs pet-mg-tab" data-m="0" style="${state.gameMode === 0 ? 'background:#FFE096;border-color:#D89020;' : ''}">✌ 猜拳</button>
+              <button class="btn btn-xs pet-mg-tab" data-m="1" style="${state.gameMode === 1 ? 'background:#FFE096;border-color:#D89020;' : ''}">🥤 藏零食</button>
+              <button class="btn btn-xs pet-mg-tab" data-m="2" style="${state.gameMode === 2 ? 'background:#FFE096;border-color:#D89020;' : ''}">⭐ 拍拍乐</button>
+            </div>
+            ${mgHtml}
+          </div>
+        `;
+      }
+    } else if (state.subTab === 1) {
+      bodyHtml = `
+        <div class="card">
+          <div style="font-size:13.5px;font-weight:900;margin-bottom:4px;">🥚 神秘宠物蛋孵化室 (${pd.Eggs.length}/${MAX_EGGS} · 已收养 ${pd.Pets.length}/${MAX_ADOPTED}只)</div>
+          <div style="font-size:11px;color:var(--ink-sub);margin-bottom:10px;">1小时自然孵化 · 投入仿真币按比例加速（80,000币直接破壳）· 9种神宠随机获得（含黑洞狼/太阳鸟/小树人）！</div>
+          ${pd.Eggs.length === 0 ? '<div style="text-align:center;color:var(--ink-sub);padding:18px;">暂无宠物蛋，快去开礼盒惊喜掉蛋吧！</div>' : pd.Eggs.map((egg, idx) => {
+            const rem = eggRemainingSec(egg);
+            const ready = rem <= 0;
+            const cost = instantCost(rem);
+            const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+            const ss = String(rem % 60).padStart(2, '0');
+            return `
+              <div style="display:flex;gap:10px;align-items:center;background:${ready ? '#ECFCF0' : '#FAF6EE'};border:1.5px solid ${ready ? '#48A866' : 'var(--border)'};border-radius:12px;padding:10px;margin-bottom:8px;">
+                ${eggSpriteHtml(50)}
+                <div style="flex:1;">
+                  <div style="font-size:13px;font-weight:800;">🥚 神秘宠物蛋 #${idx + 1}</div>
+                  <div style="font-size:11.5px;color:${ready ? '#2C8A4B' : 'var(--ink-sub)'};margin:2px 0 6px;">${ready ? '✨ 已就绪！点击立刻破壳！' : `⏳ 剩余 ${mm}:${ss}`}</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    ${ready
+                      ? `<button class="btn btn-leaf btn-xs pet-egg-hatch" data-uid="${egg.Uid}">🎉 立即破壳孵化！</button>`
+                      : `<button class="btn btn-gold btn-xs pet-egg-boost" data-uid="${egg.Uid}" data-amt="10000">⚡ 1万币加速</button>
+                         <button class="btn btn-coral btn-xs pet-egg-boost" data-uid="${egg.Uid}" data-amt="0">💥 ${cost.toLocaleString()}币直接破壳</button>`}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="card">
+          <div style="font-size:13.5px;font-weight:900;margin-bottom:4px;">🍖 渡鸦豪华宠物饲料商店</div>
+          <div style="font-size:11px;color:var(--ink-sub);margin-bottom:10px;">高阶定制营养餐，助宠物冲级解锁 Lv.3成长 → Lv.6完全 → Lv.10究极 → Lv.15终极进化！</div>
+          ${(CAT.PET_FEEDS || []).map((fd) => {
+            const owned = feedMap[fd.id] || 0;
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FAF6EE;border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;">
+                <div style="flex:1;min-width:0;">
+                  <div style="font-size:13px;font-weight:800;">${esc(fd.name)} <span style="font-size:11px;color:#8E5C22;">(库存 ${owned})</span></div>
+                  <div style="font-size:11px;color:var(--ink-sub);">${esc(fd.desc)}</div>
+                </div>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button class="btn btn-gold btn-xs pet-feed-buy" data-id="${fd.id}">买 ${fd.price.toLocaleString()}币</button>
+                  <button class="btn btn-leaf btn-xs pet-feed-use" data-id="${fd.id}" ${(!active || owned <= 0) ? 'disabled style="opacity:.45;"' : ''}>🍖 喂食</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      ${heroHtml}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+        <button class="btn btn-xs pet-sub-tab" data-t="0" style="${state.subTab === 0 ? 'background:#3A3248;color:#fff;' : ''}">🎮 小游戏</button>
+        <button class="btn btn-xs pet-sub-tab" data-t="1" style="${state.subTab === 1 ? 'background:#3A3248;color:#fff;' : ''}">🥚 孵化室 (${pd.Eggs.length})</button>
+        <button class="btn btn-xs pet-sub-tab" data-t="2" style="${state.subTab === 2 ? 'background:#3A3248;color:#fff;' : ''}">🍖 饲料商店</button>
+      </div>
+      ${bodyHtml}
+    `;
+
+    // 绑定事件
+    const goHatch = document.getElementById('btnGoHatch');
+    if (goHatch) goHatch.onclick = () => { state.subTab = 1; render(); };
+
+    document.querySelectorAll('.pet-sub-tab').forEach((b) => {
+      b.onclick = () => { stopCatchGame(); state.subTab = Number(b.dataset.t); render(); };
+    });
+    document.querySelectorAll('.pet-switch-btn').forEach((b) => {
+      b.onclick = () => { pd.ActivePetUid = b.dataset.uid; engine.save(); state.status = '已切换陪伴宠物！'; render(); };
+    });
+
+    const doTouch = () => {
+      if (!active) return;
+      const sp = getSpecies(active.SpeciesId);
+      state.speech = sp.quotes[Math.floor(Math.random() * sp.quotes.length)];
+      active.Mood = Math.min(100, (active.Mood | 0) + 5);
+      active.Affinity = (active.Affinity | 0) + 2;
+      const up = grantExp(active, 6);
+      state.status = up > 0 ? `💕 抚摸让【${getPetDisplayName(active)}】升至 Lv.${active.Level}！` : `💕 【${getPetDisplayName(active)}】开心地蹭了蹭你！`;
+      engine.save();
+      if (engine.data.Settings.EnableSound) audio.playTap();
+      render();
+    };
+    const av = document.getElementById('petTouchAvatar');
+    if (av) av.onclick = doTouch;
     const bt = document.getElementById('btnPetTouch');
-    if (bt && active) bt.onclick = () => { const r = engine.touchPet(active.Uid); if (r.ok) { pui.bubble = r.quote; pui.msg = r.message; } h.showToast(r.message); h.render(); };
-    main.querySelectorAll('.pet-pick').forEach((el) => { el.onclick = () => { p.ActivePetUid = el.dataset.u; engine.save(); h.render(); }; });
-    main.querySelectorAll('[data-psub]').forEach((el) => { el.onclick = () => { stopCatchTimer(); pui.sub = el.dataset.psub; h.render(); }; });
-    main.querySelectorAll('.p-gm').forEach((el) => { el.onclick = () => { stopCatchTimer(); pui.game = el.dataset.g; h.render(); }; });
-    main.querySelectorAll('.p-rps').forEach((el) => { el.onclick = () => { const r = engine.playPetRps(active.Uid, Number(el.dataset.m)); pui.msg = r.message; h.showToast(r.message); h.render(); }; });
-    main.querySelectorAll('.p-shell').forEach((el) => { el.onclick = () => { const r = engine.playPetShell(active.Uid, Number(el.dataset.c)); pui.msg = r.message; h.showToast(r.message); h.render(); }; });
-    main.querySelectorAll('.p-boost').forEach((el) => { el.onclick = () => { const r = engine.accelerateEgg(el.dataset.u, Number(el.dataset.c)); h.showToast(r.message); h.render(); }; });
-    main.querySelectorAll('.p-hatch').forEach((el) => { el.onclick = () => { const r = engine.hatchEgg(el.dataset.u); h.showToast(r.message); if (r.ok) pui.sub = 'games'; h.render(); }; });
-    main.querySelectorAll('.p-buyf').forEach((el) => { el.onclick = () => { const r = engine.buyPetFeed(el.dataset.f); h.showToast(r.message); h.render(); }; });
-    main.querySelectorAll('.p-usef').forEach((el) => { el.onclick = () => { const r = engine.feedPet(active.Uid, el.dataset.f); pui.msg = r.message; h.showToast(r.message); h.render(); }; });
-    const cg = document.getElementById('btnPCatchGo');
-    if (cg && active) {
-      cg.onclick = () => {
-        stopCatchTimer();
-        pui.catchOn = true; pui.catchSec = 10; pui.catchScore = 0; pui.catchCell = Math.floor(Math.random() * 9);
-        pui.timer = setInterval(() => {
-          pui.catchSec--;
-          pui.catchCell = Math.floor(Math.random() * 9);
-          if (pui.catchSec <= 0) {
-            stopCatchTimer();
-            const r = engine.submitPetCatch(active.Uid, pui.catchScore);
-            pui.msg = r.message; h.showToast(r.message);
-          }
-          h.render();
-        }, 1000);
-        h.render();
+    if (bt) bt.onclick = doTouch;
+
+    const btnRel = document.getElementById('btnPetRelease');
+    if (btnRel && active) {
+      btnRel.onclick = () => {
+        openModal(`
+          <h3 style="font-size:15px;margin-bottom:8px;">🍃 确认放生宠物</h3>
+          <div style="font-size:12.5px;color:var(--ink-sub);margin-bottom:12px;">确定温柔放生 <b>【${esc(getPetDisplayName(active))}】</b>（Lv.${active.Level} · ${stageLabel(active.EvolutionStage)}）吗？放生后无法找回，但会腾出 1 个收养栏位。</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-coral btn-sm" id="btnConfirmRel" style="flex:1;">确认放生</button>
+            <button class="btn btn-sm" id="btnCancelRel" style="flex:1;">取消</button>
+          </div>
+        `);
+        document.getElementById('btnCancelRel').onclick = closeModal;
+        document.getElementById('btnConfirmRel').onclick = () => {
+          const nm = getPetDisplayName(active);
+          pd.Pets = pd.Pets.filter((p) => p.Uid !== active.Uid);
+          pd.ActivePetUid = pd.Pets.length ? pd.Pets[0].Uid : '';
+          engine.save();
+          closeModal();
+          showToast(`🍃 已将【${nm}】温柔放生回森林！`);
+          render();
+        };
       };
     }
-    main.querySelectorAll('.p-ccell').forEach((el) => {
-      el.onclick = () => {
-        if (pui.catchOn && Number(el.dataset.i) === pui.catchCell) {
-          pui.catchScore++;
-          pui.catchCell = Math.floor(Math.random() * 9);
-          h.render();
+
+    const btnEvo = document.getElementById('btnPetEvolve');
+    if (btnEvo && active) {
+      btnEvo.onclick = () => {
+        const st = active.EvolutionStage | 0;
+        if (st >= 4) return;
+        const nextSt = st + 1;
+        const reqLv = EVO_REQ_LEVELS[nextSt] || 99;
+        const cost = EVO_COSTS[nextSt] || 0;
+        if (active.Level < reqLv) { showToast(`等级不足！进化至【${stageLabel(nextSt)}】需要 Lv.${reqLv}！`); return; }
+        if (engine.data.Coins < cost) { showToast(`仿真币不足！进化需要 ${cost.toLocaleString()} 币！`); return; }
+        const sp = getSpecies(active.SpeciesId);
+
+        const doEvolve = (branchChoice) => {
+          const oldName = getPetDisplayName(active);
+          engine.data.Coins -= cost;
+          active.EvolutionStage = nextSt;
+          if (nextSt === 4 && sp.hasDualBranch) active.UltimateBranch = branchChoice === 2 ? 2 : 1;
+          const newName = getPetDisplayName(active);
+          active.Nickname = newName;
+          active.Mood = 100;
+          active.Hunger = 100;
+          active.Affinity = (active.Affinity | 0) + 30 * nextSt;
+          engine.save();
+          engine.checkAchievements(true);
+          if (engine.data.Settings.EnableSound) audio.playOpen(nextSt >= 4 ? 7 : 6, false, false);
+          state.speech = nextSt >= 3 ? '轰！！究极能量觉醒！感受我的粒子焰云与光带吧！' : '哇！！我进化变强啦，现在能帮你带回更好的宝物！';
+          state.status = `⚡ 进化成功！${oldName} → 【${newName}】(${stageLabel(nextSt)})！战力飙升至 +${calcSinglePetPower(active, hasSuperDruid(engine)).toLocaleString()}！`;
+          showToast(state.status);
+          closeModal();
+          render();
+        };
+
+        if (nextSt === 4 && sp.hasDualBranch) {
+          openModal(`
+            <h3 style="font-size:15.5px;color:#5B2A8E;margin-bottom:6px;">👑 终极双分支觉醒（消耗 ${cost.toLocaleString()} 币）</h3>
+            <div style="font-size:12px;color:var(--ink-sub);margin-bottom:10px;">为 <b>【${esc(getPetDisplayName(active))}】</b> 选择一黑一白终极形态：</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+              <div id="pickDarkBranch" style="cursor:pointer;background:linear-gradient(135deg,#1D172C,#35224E);border:2px solid #F6C648;border-radius:12px;padding:10px;text-align:center;color:#FFE8A4;">
+                ${petSpriteHtml(active.SpeciesId, active.ColorVariant, 66, 4, 1)}
+                <div style="font-size:13.5px;font-weight:900;margin-top:4px;">🖤 皮包王</div>
+                <div style="font-size:10.5px;color:#DCC8F6;">暗黑玄金 · 紫金暗焰</div>
+              </div>
+              <div id="pickLightBranch" style="cursor:pointer;background:linear-gradient(135deg,#F4FAFF,#DDF2FF);border:2px solid #66C2FF;border-radius:12px;padding:10px;text-align:center;color:#1D527A;">
+                ${petSpriteHtml(active.SpeciesId, active.ColorVariant, 66, 4, 2)}
+                <div style="font-size:13.5px;font-weight:900;margin-top:4px;">🤍 无皮包者</div>
+                <div style="font-size:10.5px;color:#4C7E9E;">纯白圣光 · 冰蓝羽翼</div>
+              </div>
+            </div>
+            <button class="btn btn-sm" id="btnCancelEvo" style="width:100%;">暂缓进化</button>
+          `);
+          document.getElementById('pickDarkBranch').onclick = () => doEvolve(1);
+          document.getElementById('pickLightBranch').onclick = () => doEvolve(2);
+          document.getElementById('btnCancelEvo').onclick = closeModal;
+        } else {
+          const nextName = (sp.stageNames && sp.stageNames[nextSt]) || sp.name;
+          openModal(`
+            <h3 style="font-size:15.5px;margin-bottom:6px;">⚡ 宠物进化确认</h3>
+            <div style="text-align:center;margin:8px 0;">${petSpriteHtml(active.SpeciesId, active.ColorVariant, 74, nextSt, 0)}</div>
+            <div style="font-size:12.5px;color:var(--ink-sub);margin-bottom:12px;">确定消耗 <b>${cost.toLocaleString()} 仿真币</b>，将【${esc(getPetDisplayName(active))}】进化为 <b>${stageLabel(nextSt)}【${esc(nextName)}】</b>吗？</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-gold btn-sm" id="btnDoEvo" style="flex:1;">⚡ 确认进化</button>
+              <button class="btn btn-sm" id="btnCancelEvo" style="flex:1;">取消</button>
+            </div>
+          `);
+          document.getElementById('btnDoEvo').onclick = () => doEvolve(0);
+          document.getElementById('btnCancelEvo').onclick = closeModal;
+        }
+      };
+    }
+
+    document.querySelectorAll('.pet-mg-tab').forEach((b) => {
+      b.onclick = () => { stopCatchGame(); state.gameMode = Number(b.dataset.m); render(); };
+    });
+
+    document.querySelectorAll('.pet-rps-btn').forEach((b) => {
+      b.onclick = () => {
+        if (!active) return;
+        if ((active.Hunger | 0) < 8) { showToast(`【${getPetDisplayName(active)}】饿啦（饱食不足8），先喂食吧！`); return; }
+        active.Hunger = Math.max(0, active.Hunger - 8);
+        const pm = Number(b.dataset.m);
+        const em = Math.floor(Math.random() * 3);
+        const out = pm === em ? 0 : (((pm === 0 && em === 2) || (pm === 1 && em === 0) || (pm === 2 && em === 1)) ? 1 : -1);
+        const exp = out === 1 ? 45 : (out === 0 ? 25 : 18);
+        const aff = out === 1 ? 10 : 5;
+        active.Mood = Math.min(100, (active.Mood | 0) + (out === 1 ? 14 : (out === 0 ? 8 : 5)));
+        active.Affinity = (active.Affinity | 0) + aff;
+        pd.TotalMiniGamesPlayed = (pd.TotalMiniGamesPlayed | 0) + 1;
+        const up = grantExp(active, exp);
+        let bonus = '';
+        if (out === 1 && Math.random() < 0.18) { engine._createBox(Math.random() < 0.35 ? 2 : 1, '宠物猜拳彩蛋'); bonus = ' + 🎁叼来幸运礼盒!'; }
+        const mv = ['✌剪刀', '✊石头', '🖐布'];
+        state.speech = out === 1 ? '呜哇主人好厉害！' : (out === 0 ? '咱俩心有灵犀！' : '耶！我猜拳赢啦！');
+        state.status = `你出${mv[pm]} vs 宠物出${mv[em]} → ${out === 1 ? '🎉你赢了!' : (out === 0 ? '🤝平局' : '😜宠物赢了')} 经验+${exp}${up ? ` ★Lv.${active.Level}` : ''}${bonus}`;
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playTap();
+        render();
+      };
+    });
+
+    document.querySelectorAll('.pet-shell-btn').forEach((b) => {
+      b.onclick = () => {
+        if (!active) return;
+        if ((active.Hunger | 0) < 10) { showToast(`【${getPetDisplayName(active)}】饿啦（饱食不足10），先喂食吧！`); return; }
+        active.Hunger = Math.max(0, active.Hunger - 10);
+        const pick = Number(b.dataset.c);
+        const prize = Math.floor(Math.random() * 3);
+        const won = pick === prize;
+        const exp = won ? 75 : 22;
+        active.Mood = Math.min(100, (active.Mood | 0) + (won ? 20 : 6));
+        active.Affinity = (active.Affinity | 0) + (won ? 16 : 6);
+        pd.TotalMiniGamesPlayed = (pd.TotalMiniGamesPlayed | 0) + 1;
+        const up = grantExp(active, exp);
+        let bonus = '';
+        if (won && Math.random() < 0.22) { engine._createBox(2, '宠物藏零食彩蛋'); bonus = ' + 🎁翻出蓝礼盒!'; }
+        state.speech = won ? '居然一眼看穿啦，太神了！' : '嘻嘻，我的魔术手法不错吧～';
+        state.status = won ? `🎯 猜中 ${prize + 1}号杯！经验+${exp}${up ? ` ★Lv.${active.Level}` : ''}${bonus}` : `😅 零食藏在 ${prize + 1}号杯！经验+${exp}`;
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playOpen(won ? 4 : 0, false, false);
+        render();
+      };
+    });
+
+    const btnCatch = document.getElementById('btnCatchStart');
+    if (btnCatch && active) {
+      btnCatch.onclick = () => {
+        if ((active.Hunger | 0) < 12) { showToast(`【${getPetDisplayName(active)}】饱食不足 12，先喂食吧！`); return; }
+        stopCatchGame();
+        state.catchRunning = true;
+        state.catchTimeLeft = 10.0;
+        state.catchScore = 0;
+        state.catchActiveCell = Math.floor(Math.random() * 9);
+        state.catchCellTimer = setInterval(() => {
+          if (!state.catchRunning) return;
+          state.catchActiveCell = Math.floor(Math.random() * 9);
+          render();
+        }, 850);
+        state.catchTimer = setInterval(() => {
+          state.catchTimeLeft -= 0.2;
+          if (state.catchTimeLeft <= 0) {
+            stopCatchGame();
+            active.Hunger = Math.max(0, (active.Hunger | 0) - 12);
+            const sc = Math.min(40, state.catchScore);
+            const exp = 20 + sc * 12;
+            active.Mood = Math.min(100, (active.Mood | 0) + Math.min(35, 10 + sc * 2));
+            active.Affinity = (active.Affinity | 0) + 6 + sc * 2;
+            pd.TotalMiniGamesPlayed = (pd.TotalMiniGamesPlayed | 0) + 1;
+            const newRec = sc > (pd.BestCatchScore | 0);
+            if (newRec) pd.BestCatchScore = sc;
+            const up = grantExp(active, exp);
+            let bonus = '';
+            if (sc >= 10 && Math.random() < 0.30) { engine._createBox(sc >= 16 ? 3 : 2, '宠物拍拍乐彩蛋'); bonus = sc >= 16 ? ' + 🎁赠紫礼盒!' : ' + 🎁赠蓝礼盒!'; }
+            state.speech = sc >= 10 ? '哇！！主人手速太神啦！！' : '嘿嘿，下次再拍更多星星！';
+            state.status = `⭐ 拍拍乐结束！得分 ${sc}${newRec ? '(🏆新纪录!)' : ''} → 经验+${exp}${up ? ` ★Lv.${active.Level}` : ''}${bonus}`;
+            engine.save();
+            if (engine.data.Settings.EnableSound) audio.playOpen(2, false, false);
+          }
+          render();
+        }, 200);
+        render();
+      };
+    }
+    document.querySelectorAll('.pet-catch-cell').forEach((b) => {
+      b.onclick = () => {
+        if (!state.catchRunning) return;
+        if (Number(b.dataset.i) === state.catchActiveCell) {
+          state.catchScore++;
+          state.catchActiveCell = Math.floor(Math.random() * 9);
+          if (engine.data.Settings.EnableSound) audio.playTap();
+          render();
         }
       };
     });
+
+    document.querySelectorAll('.pet-egg-boost').forEach((b) => {
+      b.onclick = () => {
+        const egg = pd.Eggs.find((e) => e.Uid === b.dataset.uid);
+        if (!egg) return;
+        const rem = eggRemainingSec(egg);
+        if (rem <= 0) { showToast('这颗蛋已经就绪啦！'); render(); return; }
+        const full = instantCost(rem);
+        const amt = Number(b.dataset.amt);
+        const spend = (amt <= 0 || amt >= full) ? full : amt;
+        if (engine.data.Coins < spend) { showToast(`仿真币不足（需要 ${spend.toLocaleString()} 币）！`); return; }
+        engine.data.Coins -= spend;
+        if (spend >= full) {
+          egg.ReducedSeconds = (egg.ReducedSeconds | 0) + rem + 10;
+          showToast(`⚡ 已投入 ${spend.toLocaleString()} 币，宠物蛋咔嚓裂开，快去破壳！`);
+        } else {
+          const sec = Math.max(1, Math.round(HATCH_TOTAL_SEC * (spend / INSTANT_HATCH_COINS)));
+          egg.ReducedSeconds = (egg.ReducedSeconds | 0) + sec;
+          showToast(`⚡ 投入 ${spend.toLocaleString()} 币加速了 ${Math.floor(sec / 60)}分${sec % 60}秒！`);
+        }
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playTap();
+        render();
+      };
+    });
+
+    document.querySelectorAll('.pet-egg-hatch').forEach((b) => {
+      b.onclick = () => {
+        if (pd.Pets.length >= MAX_ADOPTED) {
+          showToast(`宠物乐园已满（最多收养 ${MAX_ADOPTED} 只），请先放生不需要的宠物再孵化！`);
+          return;
+        }
+        const idx = pd.Eggs.findIndex((e) => e.Uid === b.dataset.uid);
+        if (idx < 0) return;
+        if (eggRemainingSec(pd.Eggs[idx]) > 0) { showToast('还没孵化完成哦！'); return; }
+        pd.Eggs.splice(idx, 1);
+        const sp = CAT.PET_SPECIES[Math.floor(Math.random() * CAT.PET_SPECIES.length)];
+        const ci = Math.floor(Math.random() * CAT.PET_COLOR_NAMES.length);
+        const pet = {
+          Uid: uid(), SpeciesId: sp.id, ColorVariant: ci, Nickname: sp.name,
+          Level: 1, Exp: 0, EvolutionStage: 0, UltimateBranch: 0,
+          Hunger: 85, Mood: 90, Affinity: 10,
+          HatchedAt: new Date().toLocaleString(), LastDecayUtc: new Date().toISOString()
+        };
+        pd.Pets.push(pet);
+        if (!pd.ActivePetUid) pd.ActivePetUid = pet.Uid;
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playOpen(6, false, false);
+        state.subTab = 0;
+        state.speech = '主人你好呀！今后请多多关照我哦～';
+        state.status = `🎉 咔嚓破壳！欢迎【${getColorName(ci)} · ${sp.name}】（幼年体）来到渡鸦宠物乐园！`;
+        showToast(state.status);
+        render();
+      };
+    });
+
+    document.querySelectorAll('.pet-feed-buy').forEach((b) => {
+      b.onclick = () => {
+        const fd = getFeed(b.dataset.id);
+        if (!fd) return;
+        if (engine.data.Coins < fd.price) { showToast(`仿真币不足（需要 ${fd.price.toLocaleString()} 币）！`); return; }
+        engine.data.Coins -= fd.price;
+        let slot = pd.Feeds.find((f) => f.FeedId === fd.id);
+        if (!slot) { slot = { FeedId: fd.id, Count: 0 }; pd.Feeds.push(slot); }
+        slot.Count++;
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playTap();
+        showToast(`🛍 购入「${fd.name}」×1（库存 ${slot.Count}）`);
+        render();
+      };
+    });
+
+    document.querySelectorAll('.pet-feed-use').forEach((b) => {
+      b.onclick = () => {
+        if (!active) return;
+        const fd = getFeed(b.dataset.id);
+        if (!fd) return;
+        const slot = pd.Feeds.find((f) => f.FeedId === fd.id);
+        if (!slot || slot.Count <= 0) { showToast('库存不足，请先购买！'); return; }
+        slot.Count--;
+        active.Hunger = Math.min(100, (active.Hunger | 0) + fd.hunger);
+        active.Mood = Math.min(100, (active.Mood | 0) + fd.mood);
+        active.Affinity = (active.Affinity | 0) + fd.affinity;
+        const up = grantExp(active, fd.exp);
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playOpen(up ? 4 : 1, false, false);
+        const dn = getPetDisplayName(active);
+        const canEvoTip = (active.EvolutionStage < 4 && active.Level >= (EVO_REQ_LEVELS[active.EvolutionStage + 1] || 99)) ? ' ⚡可进化!' : '';
+        state.speech = up ? '耶！！我吃饱升级变强啦！' : '唔姆唔姆～好好吃，谢谢主人！';
+        state.status = up ? `✨ 喂食「${fd.name}」成功！【${dn}】升至 Lv.${active.Level}${canEvoTip}` : `🍖 喂食「${fd.name}」成功！经验+${fd.exp}${canEvoTip}`;
+        showToast(state.status);
+        render();
+      };
+    });
   }
 
-  window.TLR_PETS_UI = { renderPetsTab };
+  return {
+    ensurePets,
+    eggRemainingSec,
+    getPetDisplayName,
+    calcSinglePetPower,
+    getTotalPetsPower,
+    countSuperDruidReadySpecies,
+    checkSuperDruidCondition,
+    tryRollPetWorkFind,
+    renderPetsTab,
+    tryRollPetEgg(engine, boxRarity) {
+      const pd = ensurePets(engine);
+      if (pd.Eggs.length >= MAX_EGGS) return false;
+      const p = boxRarity >= 4 ? 0.038 : 0.025;
+      if (Math.random() >= p) return false;
+      const iso = new Date().toISOString();
+      pd.Eggs.push({ Uid: uid(), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 0 });
+      return true;
+    }
+  };
 })();

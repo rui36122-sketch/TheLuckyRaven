@@ -522,6 +522,7 @@ window.TLR_ENGINE = (function () {
       const westRanger = (cas.HippoWins || 0) >= 6 && (cas.VultureWins || 0) >= 6 && (cas.SnakeWins || 0) >= 6 && (cas.DoveWins || 0) >= 6;
       const laobingTrilogy = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasLaoBing3;
       const animeTrio = sc.HasNinjaGodSet && sc.HasPirateKingSet && sc.HasDeltaOpsSet;
+      const superDruid = window.TLR_PETS && window.TLR_PETS.checkSuperDruidCondition ? window.TLR_PETS.checkSuperDruidCondition(this) : false;
 
       grant('ach_codex_2', allCodexV2);
       grant('ach_sets_2', allSetsV2);
@@ -530,6 +531,7 @@ window.TLR_ENGINE = (function () {
       grant('ach_casino_king', sc.HasCasinoKingSet);
       grant('ach_laobing_trilogy', laobingTrilogy);
       grant('ach_anime_trio', animeTrio);
+      grant('ach_super_druid', superDruid);
 
       const allOthersV2 = (CAT.ACHIEVEMENTS || []).filter((a) => a.versionTag === '2.0' && a.id !== 'ach_raven_king_2').every((a) => !!unlocked[a.id]);
       grant('ach_raven_king_2', allOthersV2);
@@ -936,6 +938,10 @@ window.TLR_ENGINE = (function () {
           isDouble = true;
         }
       }
+      let petFind = null;
+      if (window.TLR_PETS && window.TLR_PETS.tryRollPetWorkFind) {
+        petFind = window.TLR_PETS.tryRollPetWorkFind(this, 0.012);
+      }
       this.save();
       this.emit();
 
@@ -954,7 +960,7 @@ window.TLR_ENGINE = (function () {
       if (recentCount >= 28 && Math.random() < 0.35) {
         bubble = subtleHints[Math.floor(Math.random() * subtleHints.length)];
       }
-      return { dropped, isDouble, bubble };
+      return { dropped, isDouble, bubble, petFind };
     }
 
     // 3) 走路掉落礼盒（苹果 iOS 与安卓完全统一算法与概率！）
@@ -2068,6 +2074,8 @@ window.TLR_ENGINE = (function () {
         } else sum.NormalItemCount++;
         sum.Items.push({ Entry: e, Def: d, BaseValue: baseVal, Multiplier: mult, Power: power, SynergyLabel: label, ActiveSetId: activeSetId, IsSetItem: isSet, IsFigurineItem: isFig });
       });
+      sum.PetPower = (window.TLR_PETS && window.TLR_PETS.getTotalPetsPower) ? window.TLR_PETS.getTotalPetsPower(this) : 0;
+      sum.TotalPower += sum.PetPower;
       return sum;
     }
   }

@@ -444,7 +444,12 @@
       ui.ravenBubble = res.bubble;
       const bEl = document.getElementById('ravenBubble');
       if (bEl) bEl.textContent = res.bubble;
-      if (res.dropped) {
+      if (res.petFind && res.petFind.item) {
+        const pm = ENG.getMeta(res.petFind.item.rarity);
+        if (engine.data.Settings.EnableSound) audio.playOpen(res.petFind.item.rarity, false, false);
+        showToast(`🐾 宠物【${res.petFind.petName}】打工叼回了 ${pm.colorName}·${pm.label}「${res.petFind.item.name}」${res.petFind.isNew ? ' ★新图鉴!' : ''}！`);
+        render();
+      } else if (res.dropped) {
         const m = ENG.getMeta(res.dropped.RarityValue);
         if (engine.data.Settings.EnableSound) audio.playDrop(res.dropped.RarityValue, sc.HasLaoBing2, sc.HasRuiSet, res.isDouble);
         showToast(`🎁 互动掉落 [${m.colorName}·${m.label}] 礼盒${res.isDouble ? ' ×2 (伯格双倍!)' : ''}！`);
