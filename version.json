@@ -1,5 +1,5 @@
 {
-  "version": "3.2.1",
-  "notes": "【v3.2.1 紧急存档安全热修】1. 修复 v3.1.0 升级至 v3.2.0 时因代码混淆器漏跳过宠物存档类导致部分旧存档解析异常变新档的问题！2. 新增铁壁存档保护与智能救砖（自动剥离异常节点无损保住仓库/图鉴/收藏室/金币/成就 + 自动维护 userdata.last_good.json 备份 + 在线更新前自动备份存档）！完整包含 v3.2.0 全部 168 件美食电竞藏品、宠物五阶酷炫进化与超级德鲁伊成就。",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.2.1/TheLuckyRaven_Update.zip"
+  "version": "3.2.2",
+  "notes": "【v3.2.2 开放兑换码补偿渠道】1. 在顶栏「设置」正式开放【🎟 礼包/档案恢复兑换码】输入框，支持受 v3.2.0 影响的老玩家一键恢复图鉴、高强神装与资产！2. 完整包含 v3.2.1 铁壁存档安全保护与 v3.2.0 全部 168 件美食电竞藏品、宠物五阶进化与超级德鲁伊成就。",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.2.2/TheLuckyRaven_Update.zip"
 }
