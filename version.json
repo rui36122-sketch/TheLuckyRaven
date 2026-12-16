@@ -1,5 +1,5 @@
 {
-  "version": "3.2.0",
-  "notes": "1. 新增168件麦当劳/肯德基/CF/LOL/APEX趣味藏品(白50/绿30/蓝28/金22/红20/粉15/黑3含纵横棋盘-18888，图鉴跃升577件)！2. 宠物系统大进化：最多收养10只，新增黑洞狼/太阳鸟/小树人(共9宠×6色)，开放幼年→成长→完全→究极→终极五阶进化(究极/终极缠绕彩色粒子焰云光带)！短/长皮包冰老弟终极形态可选【黑·皮包王/白·无皮包者】双分支！3. 宠物工作随机带回收集品(进化越高越好)且增加高额仿真战力！4. 新成就【超级德鲁伊】(集齐9宠均达究极以上，专属BGM+带货率+50%+宠物战力+20%)！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.2.0/TheLuckyRaven_Update.zip"
+  "version": "3.2.1",
+  "notes": "【v3.2.1 紧急存档安全热修】1. 修复 v3.1.0 升级至 v3.2.0 时因代码混淆器漏跳过宠物存档类导致部分旧存档解析异常变新档的问题！2. 新增铁壁存档保护与智能救砖（自动剥离异常节点无损保住仓库/图鉴/收藏室/金币/成就 + 自动维护 userdata.last_good.json 备份 + 在线更新前自动备份存档）！完整包含 v3.2.0 全部 168 件美食电竞藏品、宠物五阶酷炫进化与超级德鲁伊成就。",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.2.1/TheLuckyRaven_Update.zip"
 }
