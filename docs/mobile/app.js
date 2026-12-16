@@ -1842,6 +1842,14 @@
         </div>
       </div>
 
+      <div style="padding:10px;border-radius:12px;background:#FFF4DE;border:1.5px solid #E2A238;margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:800;color:#8E4C0E;margin-bottom:6px;">🎟 礼包 / 档案恢复兑换码</div>
+        <div style="display:flex;gap:6px;">
+          <input id="inpGiftCode" type="text" placeholder="输入官方兑换码（如 RAVEN-...）" style="flex:1;padding:7px 10px;border-radius:8px;border:1.5px solid #D8A448;font-family:Consolas,monospace;font-weight:800;font-size:13px;" />
+          <button class="btn btn-sm btn-gold" id="btnRedeemGift">🎟 立即兑换</button>
+        </div>
+      </div>
+
       <div style="padding:10px;border-radius:12px;background:#EDF8EE;border:1.5px solid var(--leaf);margin-bottom:12px;font-size:11.5px;line-height:1.6;color:#24603A;">
         <b>📱 添加到手机桌面当 App 玩：</b><br/>
         · <b>iPhone (Safari)</b>：点底部「分享 ⬆」→「添加到主屏幕」<br/>
@@ -1852,6 +1860,17 @@
     `);
 
     document.getElementById('btnCloseSet').onclick = closeModal;
+    document.getElementById('btnRedeemGift').onclick = () => {
+      const inp = document.getElementById('inpGiftCode');
+      const r = engine.redeemGiftCode(inp ? inp.value : '');
+      if (r.ok && engine.data.Settings.EnableSound) audio.playOpen(7, false, false);
+      showToast(r.message);
+      if (r.ok) {
+        if (inp) inp.value = '';
+        closeModal();
+        render();
+      }
+    };
     document.getElementById('btnTogSound').onclick = () => {
       engine.data.Settings.EnableSound = !engine.data.Settings.EnableSound;
       engine.save();

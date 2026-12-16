@@ -837,6 +837,97 @@ window.TLR_ENGINE = (function () {
       return { ok: true, item: def, isNew, message: `🎟 兑换成功！获得粉色·限定「${def.name}」${isNew ? ' ★新图鉴' : ''}！` };
     }
 
+    redeemGiftCode(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase();
+      if (!code) return { ok: false, message: '请输入有效的兑换码！' };
+      if (!Array.isArray(this.data.RedeemedCodes)) this.data.RedeemedCodes = [];
+      if (this.data.RedeemedCodes.includes(code)) {
+        return { ok: false, message: `兑换码「${code}」当前存档已经领取过啦（限领 1 次）！` };
+      }
+
+      if (code === 'RAVEN-SORRY-1200W') {
+        const forgedMap = {
+          t_00: 9, t_20: 15, t_21: 15, t_19: 15, t_17: 15,
+          t_18: 12, t_13: 12, t_10: 12, t_09: 12, t_01: 12,
+          cas_09: 12, pk_01: 12, pk_02: 12, k_18: 12, k_10: 10, k_01: 10
+        };
+        let restored = 0;
+        for (let i = 0; i < CAT.ITEMS.length; i++) {
+          const def = CAT.ITEMS[i];
+          if (def.id === 'pk_68' || def.id === 'pk_69') continue;
+          if (def.id.startsWith('me_')) continue;
+          if (forgedMap[def.id]) {
+            this.data.ForgedItems.push({
+              Uid: (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)),
+              ItemId: def.id,
+              EnhanceLevel: forgedMap[def.id],
+              ChenFreeShieldUsed: false,
+              DragonScaleShieldsUsed: 0,
+              BogeSuccessStacks: 0,
+              RegretWatchUsed: false
+            });
+            this._recordCodexOnly(def.id);
+          } else {
+            this._addNormalItem(def.id);
+          }
+          restored++;
+        }
+        this.data.Coins += 200000;
+        this.data.TotalCoinsEarned += 200000;
+        this.data.ReimbursementSlipCount = (this.data.ReimbursementSlipCount | 0) + 20000;
+        this.data.DragonScaleCount = (this.data.DragonScaleCount | 0) + 20;
+        this.data.RegretWatchCount = (this.data.RegretWatchCount | 0) + 10;
+        this.data.LuckyCandleCount = (this.data.LuckyCandleCount | 0) + 3;
+
+        if (window.TLR_PETS && window.TLR_PETS.ensurePets) {
+          const pd = window.TLR_PETS.ensurePets(this);
+          const iso = new Date().toISOString();
+          for (let e = 0; e < 6 && pd.Eggs.length < 12; e++) {
+            pd.Eggs.push({ Uid: (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 3610 });
+          }
+        }
+        const c = this.data.Casino;
+        if (c) {
+          if ((c.HippoWins | 0) < 6) c.HippoWins = 6;
+          if ((c.VultureWins | 0) < 6) c.VultureWins = 6;
+          if ((c.SnakeWins | 0) < 6) c.SnakeWins = 6;
+          if ((c.DoveWins | 0) < 6) c.DoveWins = 6;
+          if ((c.BestWinStreak | 0) < 5) c.BestWinStreak = 5;
+          c.WesternRangerRewardClaimed = true;
+          c.GamblingGodStreakAwarded = true;
+        }
+        this.data.RedeemedCodes.push(code);
+        this.save();
+        this.checkAchievements(true);
+        this.emit();
+        return {
+          ok: true,
+          message: `🎉 兑换成功！【老玩家至尊档案恢复包】已到账：恢复 ${restored} 件全图鉴藏品 + 愚者+9/审判+15/世界+15等 16 件高强神装（一键放收藏室即达 1,200万+ 战力）+ 20万仿真币 + 2万报销单 + 6 颗立即可破壳宠物蛋！`
+        };
+      }
+
+      if (code === 'RAVEN-GIFT-322') {
+        this.data.Coins += 50000;
+        this.data.TotalCoinsEarned += 50000;
+        this.data.ReimbursementSlipCount = (this.data.ReimbursementSlipCount | 0) + 500;
+        for (let i = 0; i < 5; i++) this._createBox(5, 'v3.2.2 暖心补偿兑换码');
+        for (let i = 0; i < 2; i++) this._createBox(6, 'v3.2.2 暖心补偿兑换码');
+        if (window.TLR_PETS && window.TLR_PETS.ensurePets) {
+          const pd = window.TLR_PETS.ensurePets(this);
+          const iso = new Date().toISOString();
+          for (let e = 0; e < 3 && pd.Eggs.length < 12; e++) {
+            pd.Eggs.push({ Uid: (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 3610 });
+          }
+        }
+        this.data.RedeemedCodes.push(code);
+        this.save();
+        this.emit();
+        return { ok: true, message: '🎉 兑换成功！获得 50,000 仿真币 + 500 报销单 + 5 红礼盒 + 2 粉礼盒 + 3 颗立即可破壳宠物蛋！' };
+      }
+
+      return { ok: false, message: '兑换码无效或已过期，请检查拼写后重试！' };
+    }
+
     hasUnseenNotice() {
       return (this.data.LastSeenNoticeVersion || '') !== CAT.APP_VERSION;
     }

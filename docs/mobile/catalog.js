@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.2.0 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.2.2 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.2.0";
+  const APP_VERSION = "3.2.2";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 33;
-  const CURRENT_UPDATE_REWARD = { version: "3.2.0", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
+  const CURRENT_UPDATE_REWARD = { version: "3.2.2", coins: 0, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 1, gold: 5, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "红色·神话礼盒 × 1 + 金色·传说礼盒 × 5" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
@@ -698,8 +698,18 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.2.2",
+      date: "最新热修",
+      title: "开放「兑换码」补偿恢复渠道 · 档案铁壁保护",
+      reward: "顶栏「设置」内开放兑换码输入框",
+      items: [
+        "在顶栏「设置」中正式开放【🎟 礼包 / 档案恢复兑换码】输入渠道（PC 与手机 PWA 100% 同步），受 v3.2.0 升级事故影响的老玩家可凭专属兑换码一键恢复全图鉴、高强神装、仿真币与报销单！",
+        "完整包含 v3.2.1 铁壁存档保护（自动剥离冲突救砖 + 自动快照备份）与 v3.2.0 全部 168 件美食电竞藏品、宠物五阶进化与超级德鲁伊成就！"
+      ]
+    },
+    {
       version: "v3.2.0",
-      date: "最新更新",
+      date: "历史更新",
       title: "168件美食电竞大扩充 · 宠物五阶酷炫进化 · 宠物打工带货与战力 · 超级德鲁伊",
       reward: "金色·传说礼盒 × 5 + 红色·神话礼盒 × 1",
       items: [
