@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.3.1 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.4.0 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.3.1";
+  const APP_VERSION = "3.4.0";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 34;
-  const CURRENT_UPDATE_REWARD = { version: "3.3.1", coins: 50000, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 10, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "50,000 仿真币 + 金色·传说礼盒 × 10" };
+  const CURRENT_UPDATE_REWARD = { version: "3.4.0", coins: 50000, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 10, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "50,000 仿真币 + 金色·传说礼盒 × 10" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
@@ -17,22 +17,23 @@ window.TLR_CATALOG = (function () {
   const LUCKY_CANDLE_PRICE = 60000;
   const CASINO_CLOSED = true;
   const PET_SHEET_COLS = 6;
-  const PET_SHEET_ROWS = 46;
+  const PET_SHEET_ROWS = 51;
   const PET_MAX_ADOPTED = 10;
   const PET_STAGE_NAMES = ["幼年体","成长体","完全体","究极进化体","终极进化体"];
   const PET_EVO_REQ_LEVELS = [1,3,6,10,15];
   const PET_EVO_COSTS = [0,15000,45000,100000,250000];
   const PET_COLOR_NAMES = ["经典原色","樱花粉","天空蓝","柠檬黄","薄荷绿","星夜紫"];
   const PET_SPECIES = [
-    { id: "hajimi", idx: 0, name: "哈吉咪", tagline: "圆滚滚粘人小甜猫，走起路来自带BGM！", stageNames: ["哈吉咪","团子哈吉喵","暗影甜猫侠","炽焰星辰哈吉王","天界幻彩圣喵皇"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FF86B8", quotes: ["喵呜～哈吉咪今天也要陪你开大红！","蹭蹭你的手心，顺便看看今天有没有豪华小鱼干～","呼噜呼噜……再摸两下我就给你招来好运！"] },
-    { id: "cyclone_bird", idx: 1, name: "旋风鸟", tagline: "头顶三根冲天羽冠的元气疾风小胖鸟！", stageNames: ["旋风鸟","疾风冠羽鸟","飓风蓝翼雕","苍穹雷霆风神鸟","太初风暴天翼帝"], hasDualBranch: false, darkName: "", lightName: "", aura: "#4CC4FF", quotes: ["啾啾！起风了，今天必定一路顺风出奇迹！","呼呼——看我原地旋转三百六十度卖个萌！","羽毛蓬松度 100%，随时准备陪你玩小游戏！"] },
-    { id: "rocket_raccoon", idx: 2, name: "火箭浣熊", tagline: "戴着迷你飞行护目镜的鬼机灵小干脆面！", stageNames: ["火箭浣熊","机甲工匠浣熊","星际炮手浣熊","量子核爆火箭王","银河重装机神浣熊"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FF9A40", quotes: ["嘿！别动我尾巴，除非你手里拿着海鲜大餐！","护目镜就绪！本天才浣熊带你赢遍全部小游戏！","咔嚓咔嚓……我刚刚悄悄帮你擦亮了展柜哦！"] },
-    { id: "qb_penguin", idx: 3, name: "QB企鹅", tagline: "系着小红围巾摇摇晃晃的软萌小企鹅！", stageNames: ["QB企鹅","围巾冰锋企鹅","极地寒霜骑士","永冻星环企鹅王","绝对零度冰皇QB"], hasDualBranch: false, darkName: "", lightName: "", aura: "#6AE2FF", quotes: ["企鹅摇摆～今天也要开开心心哒！","围巾系好了，快带我去玩藏零食魔术吧！","啪嗒啪嗒！给你一个凉爽又治愈的企鹅抱抱！"] },
-    { id: "short_ice", idx: 4, name: "短皮包冰老弟", tagline: "拎着迷你短款手拿皮包的呆萌酷盖冰老弟！终极形态可选【皮包王/无皮包者】双分支！", stageNames: ["短皮包冰老弟","精干挎包冰哥","鎏金短包大亨","霓虹财阀冰尊","皮包王"], hasDualBranch: true, darkName: "皮包王", lightName: "无皮包者", aura: "#C48CFF", quotes: ["包虽短，气场足！今天也稳稳拿捏全场！","别看我个子圆嘟嘟，拎着小皮包跑得可快了！","终极形态我该加冕皮包王，还是超脱成无皮包者呢？"] },
-    { id: "long_ice", idx: 5, name: "长皮包冰老弟", tagline: "提着超气派长款风琴皮包的优雅范儿冰老弟！终极形态可选【皮包王/无皮包者】双分支！", stageNames: ["长皮包冰老弟","风琴长包绅士","典藏长包领袖","星河巨贾冰帝","皮包王"], hasDualBranch: true, darkName: "皮包王", lightName: "无皮包者", aura: "#7FA4FF", quotes: ["长皮包一拎，整条街最靓的冰老弟就是我！","包里装满了好运与星光，今天一定顺风顺水！","讲究生活品质，终极进化后气场直接拉满！"] },
-    { id: "blackhole_wolf", idx: 6, name: "黑洞狼", tagline: "瞳孔闪烁着深邃星云与引力微光的神秘暗夜小狼！", stageNames: ["黑洞狼","暗月幽影狼","引力裂隙魔狼","深渊星云噬日狼","奇点灭世黑洞神狼"], hasDualBranch: false, darkName: "", lightName: "", aura: "#A258FF", quotes: ["嗷呜～别靠近我背上的微型黑洞，它容易吸走坏运气！","星尘在我毛尖流转，今晚帮你叼件稀世藏品回来！","引力聚焦中……等我进化到奇点形态帅呆全场！"] },
-    { id: "sun_bird", idx: 7, name: "太阳鸟", tagline: "沐浴晨曦金焰、振翅洒下温暖光羽的神话小火鸟！", stageNames: ["太阳鸟","赤羽晨曦鸟","烈焰日轮凰","日冕金焰太阳神鸟","万丈耀阳永恒金乌"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FFB428", quotes: ["鸣啭！阳光洒满你的工位，好运值直接拉满！","别怕烫，我的金焰羽毛只会烤暖你的手心！","振翅冲向日冕——进化后我将照亮整间收藏室！"] },
-    { id: "little_treant", idx: 8, name: "小树人", tagline: "头顶嫩绿双叶芽、浑身散发森林清香的治愈小木灵！", stageNames: ["小树人","青藤巡林树精","古木翡翠守卫","森罗万象德鲁伊古树","世界树苍翠圣灵王"], hasDualBranch: false, darkName: "", lightName: "", aura: "#4CD882", quotes: ["沙沙～头顶的小嫩芽感应到今天会出超级大红！","晒晒太阳喝点露水，我就能长成遮天世界树哦！","森林的祝福与你同在，工作辛苦啦！"] }
+    { id: "hajimi", idx: 0, name: "哈吉咪", tagline: "圆滚滚粘人小甜猫，走起路来自带BGM！", stageNames: ["哈吉咪","团子哈吉喵","暗影甜猫侠","炽焰星辰哈吉王","天界幻彩圣喵皇"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FF86B8", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["喵呜～哈吉咪今天也要陪你开大红！","蹭蹭你的手心，顺便看看今天有没有豪华小鱼干～","呼噜呼噜……再摸两下我就给你招来好运！"] },
+    { id: "cyclone_bird", idx: 1, name: "旋风鸟", tagline: "头顶三根冲天羽冠的元气疾风小胖鸟！", stageNames: ["旋风鸟","疾风冠羽鸟","飓风蓝翼雕","苍穹雷霆风神鸟","太初风暴天翼帝"], hasDualBranch: false, darkName: "", lightName: "", aura: "#4CC4FF", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["啾啾！起风了，今天必定一路顺风出奇迹！","呼呼——看我原地旋转三百六十度卖个萌！","羽毛蓬松度 100%，随时准备陪你玩小游戏！"] },
+    { id: "rocket_raccoon", idx: 2, name: "火箭浣熊", tagline: "戴着迷你飞行护目镜的鬼机灵小干脆面！", stageNames: ["火箭浣熊","机甲工匠浣熊","星际炮手浣熊","量子核爆火箭王","银河重装机神浣熊"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FF9A40", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["嘿！别动我尾巴，除非你手里拿着海鲜大餐！","护目镜就绪！本天才浣熊带你赢遍全部小游戏！","咔嚓咔嚓……我刚刚悄悄帮你擦亮了展柜哦！"] },
+    { id: "qb_penguin", idx: 3, name: "QB企鹅", tagline: "系着小红围巾摇摇晃晃的软萌小企鹅！", stageNames: ["QB企鹅","围巾冰锋企鹅","极地寒霜骑士","永冻星环企鹅王","绝对零度冰皇QB"], hasDualBranch: false, darkName: "", lightName: "", aura: "#6AE2FF", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["企鹅摇摆～今天也要开开心心哒！","围巾系好了，快带我去玩藏零食魔术吧！","啪嗒啪嗒！给你一个凉爽又治愈的企鹅抱抱！"] },
+    { id: "short_ice", idx: 4, name: "短皮包冰老弟", tagline: "拎着迷你短款手拿皮包的呆萌酷盖冰老弟！终极形态可选【皮包王/无皮包者】双分支！", stageNames: ["短皮包冰老弟","精干挎包冰哥","鎏金短包大亨","霓虹财阀冰尊","皮包王"], hasDualBranch: true, darkName: "皮包王", lightName: "无皮包者", aura: "#C48CFF", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["包虽短，气场足！今天也稳稳拿捏全场！","别看我个子圆嘟嘟，拎着小皮包跑得可快了！","终极形态我该加冕皮包王，还是超脱成无皮包者呢？"] },
+    { id: "long_ice", idx: 5, name: "长皮包冰老弟", tagline: "提着超气派长款风琴皮包的优雅范儿冰老弟！终极形态可选【皮包王/无皮包者】双分支！", stageNames: ["长皮包冰老弟","风琴长包绅士","典藏长包领袖","星河巨贾冰帝","皮包王"], hasDualBranch: true, darkName: "皮包王", lightName: "无皮包者", aura: "#7FA4FF", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["长皮包一拎，整条街最靓的冰老弟就是我！","包里装满了好运与星光，今天一定顺风顺水！","讲究生活品质，终极进化后气场直接拉满！"] },
+    { id: "blackhole_wolf", idx: 6, name: "黑洞狼", tagline: "瞳孔闪烁着深邃星云与引力微光的神秘暗夜小狼！", stageNames: ["黑洞狼","暗月幽影狼","引力裂隙魔狼","深渊星云噬日狼","奇点灭世黑洞神狼"], hasDualBranch: false, darkName: "", lightName: "", aura: "#A258FF", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["嗷呜～别靠近我背上的微型黑洞，它容易吸走坏运气！","星尘在我毛尖流转，今晚帮你叼件稀世藏品回来！","引力聚焦中……等我进化到奇点形态帅呆全场！"] },
+    { id: "sun_bird", idx: 7, name: "太阳鸟", tagline: "沐浴晨曦金焰、振翅洒下温暖光羽的神话小火鸟！", stageNames: ["太阳鸟","赤羽晨曦鸟","烈焰日轮凰","日冕金焰太阳神鸟","万丈耀阳永恒金乌"], hasDualBranch: false, darkName: "", lightName: "", aura: "#FFB428", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["鸣啭！阳光洒满你的工位，好运值直接拉满！","别怕烫，我的金焰羽毛只会烤暖你的手心！","振翅冲向日冕——进化后我将照亮整间收藏室！"] },
+    { id: "little_treant", idx: 8, name: "小树人", tagline: "头顶嫩绿双叶芽、浑身散发森林清香的治愈小木灵！", stageNames: ["小树人","青藤巡林树精","古木翡翠守卫","森罗万象德鲁伊古树","世界树苍翠圣灵王"], hasDualBranch: false, darkName: "", lightName: "", aura: "#4CD882", isChromaticRare: false, feedsOnCollectibles: false, quotes: ["沙沙～头顶的小嫩芽感应到今天会出超级大红！","晒晒太阳喝点露水，我就能长成遮天世界树哦！","森林的祝福与你同在，工作辛苦啦！"] },
+    { id: "gear_beast", idx: 9, name: "齿轮兽", tagline: "🌈 镇妖塔BOSS炫彩蛋专属至强稀有神宠！吞噬藏品极速成长，战力傲视群雄！（听闻它吞噬的藏品气息将悄然决定终极觉醒的命运……）", stageNames: ["齿轮兽","齿轮暴龙","机械巨龙","机械主宰者","暗黑机械之王"], hasDualBranch: true, darkName: "暗黑机械之王", lightName: "纯白机械之王", aura: "#5CE1FF", isChromaticRare: true, feedsOnCollectibles: true, quotes: ["咔嚓咔嚓……核心反应炉运转正常，给我投喂藏品我会变得无敌强！","齿轮咬合！每一次吞噬珍品，我体内的能量流向都在悄然改变……","准备好了吗？让我陪你踏平午夜秘境全部 30 层！"] }
   ];
   const PET_FEEDS = [
     { id: "feed_snack", name: "手工冻干小零嘴", price: 5000, hunger: 25, exp: 22, mood: 10, affinity: 5, desc: "饱食 +25 · 经验 +22 · 心情 +10 · 亲密 +5" },
@@ -670,7 +671,11 @@ window.TLR_CATALOG = (function () {
     { id: "dq_slot_10", category: "Slot", title: "今日玩 10 次老虎机", target: 10, coins: 0, goldBoxes: 0, redBoxes: 0, pinkBoxes: 0, pinkVouchers: 0, slips: 20, rewardText: "20 报销单" },
     { id: "dq_slot_30", category: "Slot", title: "今日玩 30 次老虎机", target: 30, coins: 0, goldBoxes: 0, redBoxes: 0, pinkBoxes: 0, pinkVouchers: 0, slips: 50, rewardText: "50 报销单" },
     { id: "dq_slot_50", category: "Slot", title: "今日玩 50 次老虎机", target: 50, coins: 0, goldBoxes: 0, redBoxes: 0, pinkBoxes: 0, pinkVouchers: 0, slips: 80, rewardText: "80 报销单" },
-    { id: "dq_slot_100", category: "Slot", title: "今日玩 100 次老虎机", target: 100, coins: 0, goldBoxes: 0, redBoxes: 0, pinkBoxes: 0, pinkVouchers: 0, slips: 120, rewardText: "120 报销单" }
+    { id: "dq_slot_100", category: "Slot", title: "今日玩 100 次老虎机", target: 100, coins: 0, goldBoxes: 0, redBoxes: 0, pinkBoxes: 0, pinkVouchers: 0, slips: 120, rewardText: "120 报销单" },
+    { id: "dq_mr_1", category: "Midnight", title: "今日秘境挑战成功 1 次", target: 1, coins: 300, goldBoxes: 1, redBoxes: 0, pinkBoxes: 0, pinkVouchers: 0, slips: 30, rewardText: "300 仿真币 + 30 报销单 + 1 金礼盒" },
+    { id: "dq_mr_3", category: "Midnight", title: "今日秘境挑战成功 3 次", target: 3, coins: 800, goldBoxes: 0, redBoxes: 1, pinkBoxes: 0, pinkVouchers: 0, slips: 80, rewardText: "800 仿真币 + 80 报销单 + 1 红礼盒" },
+    { id: "dq_mr_5", category: "Midnight", title: "今日秘境挑战成功 5 次", target: 5, coins: 1500, goldBoxes: 0, redBoxes: 2, pinkBoxes: 0, pinkVouchers: 0, slips: 150, rewardText: "1500 仿真币 + 150 报销单 + 2 红礼盒" },
+    { id: "dq_mr_10", category: "Midnight", title: "今日秘境挑战成功 10 次", target: 10, coins: 3000, goldBoxes: 0, redBoxes: 3, pinkBoxes: 1, pinkVouchers: 0, slips: 300, rewardText: "3000 仿真币 + 300 报销单 + 3 红礼盒 + 1 粉礼盒" }
   ];
   const ROLE_SETS = [
     { id: "laobing_1", name: "传奇NPC · 老冰套 1.0", mult: 2.4, itemIds: ["r_11","k_07","w_07","g_06","b_10"], bonus: "2.4x 战力 · 老虎机音效变可爱，且保底不空（最低得蓝海点8）", npc: "../assets/npc_laobing.jpg", lore: "渡鸦工坊传奇机械师 · 防火外衣配工装裤，口袋常插扳手，一手保温杯走天下", aura: "#5CBAEE" },
@@ -688,7 +693,8 @@ window.TLR_CATALOG = (function () {
     { id: "ninja_god_set", name: "忍界传奇 · 忍者之神", mult: 2, itemIds: ["p_38","p_39","p_40","p_47","o_29","r_24","r_28","k_28"], bonus: "2.0x 战力 · 激活【忍者渡鸦】专属形象（佩戴忍者护额 + 背后巨型风魔手里剑），点击小渡鸦随时换装！", npc: null, lore: "集齐全部 8 件火影忍者传奇信物（含佐助的发带、写轮眼、尾兽玉等），觉醒忍界之神查克拉！", aura: "#5C86E8" },
     { id: "pirate_king_set", name: "伟大航路 · 大海贼", mult: 2, itemIds: ["p_41","p_42","p_43","o_27","o_28","o_32","r_25","k_29"], bonus: "2.0x 战力 · 激活【大海贼渡鸦】专属形象（佩戴草帽 + 身穿路飞经典装扮，与火影/三角洲外观互斥）！", npc: null, lore: "集齐全部 8 件海贼王传奇珍宝（含路飞的草帽、黄金梅利号、橡胶果实、三代鬼彻等），驶向拉夫德鲁！", aura: "#E84C44" },
     { id: "delta_ops_set", name: "三角洲行动 · 先打懦夫后打药", mult: 2, itemIds: ["p_44","p_45","p_46","o_30","o_31","r_26","r_27","d_12","k_30","k_31","k_32","d_13"], bonus: "2.0x 战力 · 激活【特里克渡鸦】专属外观（迷你可爱特里克战术套装，与火影/海贼外观互斥），点击小渡鸦换装！", npc: null, lore: "集齐全部 12 件三角洲行动传奇装备（含宸的探测箭、皓的C4、睿的黑烟、绝密入场券、曼德尔砖等），全图撤离！", aura: "#389870" },
-    { id: "pokemon_master_set", name: "宝可梦联盟 · 宝可梦套装", mult: 5, itemIds: ["pk_01","pk_02","pk_03","pk_04","pk_05","pk_06","pk_07","pk_08","pk_09","pk_10","pk_11","pk_12","pk_13","pk_14","pk_15","pk_16","pk_17","pk_18","pk_19","pk_20","pk_21","pk_22","pk_23","pk_24","pk_25","pk_26","pk_27","pk_28","pk_29","pk_30","pk_31","pk_32","pk_33","pk_34","pk_35","pk_36","pk_37","pk_38","pk_39","pk_40","pk_41","pk_42","pk_43","pk_44","pk_45","pk_46","pk_47","pk_48","pk_49","pk_50","pk_51","pk_52","pk_53","pk_54","pk_55","pk_56","pk_57","pk_58","pk_59","pk_60","pk_61","pk_62","pk_63","pk_64","pk_65","pk_66","pk_67","pk_68","pk_69"], bonus: "5.0x 至尊战力 · 合成成功率额外 +10% · 激活【⚡ 宝可梦训练家渡鸦】专属外观，点击小渡鸦换装！", npc: null, lore: "集齐全部 69 件宝可梦传奇藏品（从红白精灵球、关都徽章到大师球与创世之笛），加冕最强宝可梦训练家！", aura: "#F2B82A" }
+    { id: "pokemon_master_set", name: "宝可梦联盟 · 宝可梦套装", mult: 5, itemIds: ["pk_01","pk_02","pk_03","pk_04","pk_05","pk_06","pk_07","pk_08","pk_09","pk_10","pk_11","pk_12","pk_13","pk_14","pk_15","pk_16","pk_17","pk_18","pk_19","pk_20","pk_21","pk_22","pk_23","pk_24","pk_25","pk_26","pk_27","pk_28","pk_29","pk_30","pk_31","pk_32","pk_33","pk_34","pk_35","pk_36","pk_37","pk_38","pk_39","pk_40","pk_41","pk_42","pk_43","pk_44","pk_45","pk_46","pk_47","pk_48","pk_49","pk_50","pk_51","pk_52","pk_53","pk_54","pk_55","pk_56","pk_57","pk_58","pk_59","pk_60","pk_61","pk_62","pk_63","pk_64","pk_65","pk_66","pk_67","pk_68","pk_69"], bonus: "5.0x 至尊战力 · 合成成功率额外 +10% · 激活【⚡ 宝可梦训练家渡鸦】专属外观，点击小渡鸦换装！", npc: null, lore: "集齐全部 69 件宝可梦传奇藏品（从红白精灵球、关都徽章到大师球与创世之笛），加冕最强宝可梦训练家！", aura: "#F2B82A" },
+    { id: "midnight_lord_set", name: "午夜秘境 · 秘境主宰", mult: 3, itemIds: ["mr_p01","mr_p02","mr_p03","mr_p04","mr_p05","mr_p06","mr_p07","mr_p08","mr_p09","mr_p10","mr_p11","mr_p12"], bonus: "3.0x 战力 · 每次回复秘境体力时额外回复 +1 点 · 与宠物所有互动经验值额外 +50%！", npc: null, lore: "集齐午夜秘境六大守关 BOSS 的全部 12 件专属限定藏品，执掌三十层镇妖秘境的至高权柄！", aura: "#A662FF" }
   ];
   const ITEM_BY_ID = {};
   const ITEMS_BY_RARITY = [[],[],[],[],[],[],[],[]];
@@ -719,8 +725,20 @@ window.TLR_CATALOG = (function () {
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
     {
+      version: "v3.4.0",
+      date: "重磅新宠与套装",
+      title: "秘境主宰套装 · 每日秘境任务 · 炫彩蛋与至强神宠「齿轮兽」双王觉醒",
+      reward: "金色·传说礼盒 × 10 + 50,000 仿真币 + 秘境体力回满",
+      items: [
+        "每次版本更新自动回满午夜秘境体力至 10 点！平时喂食宠物、合成成功、锻造成功均有小概率回复秘境体力！",
+        "每日任务新增午夜秘境挑战成功 1 / 3 / 5 / 10 次丰厚奖励！",
+        "新增套装【🌙 午夜秘境 · 秘境主宰】（集齐全部 12 件 BOSS 限定藏品）：3.0x 战力 + 每次回复体力额外 +1 点 + 宠物互动经验 +50%！",
+        "击败镇妖塔 BOSS 小概率爆出【🌈 炫彩宠物蛋】，100% 孵出至强最帅稀有神宠【⚙ 齿轮兽】（吞噬仓库藏品极速成长 → 齿轮暴龙 → 机械巨龙 → 机械主宰者 → 隐藏双王：纯白机械之王 / 暗黑机械之王）！"
+      ]
+    },
+    {
       version: "v3.3.1",
-      date: "最新优化",
+      date: "历史优化",
       title: "午夜秘境远征机制：1体力入场免费连闯 · 随时见好就收 · 失败积分减半",
       reward: "金色·传说礼盒 × 10 + 50,000 仿真币",
       items: [

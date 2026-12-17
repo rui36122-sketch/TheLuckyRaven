@@ -63,10 +63,18 @@ window.TLR_PETS = (function () {
     const lv = Math.max(1, pet.Level | 0);
     const st = Math.max(0, Math.min(4, pet.EvolutionStage | 0));
     let base = 500 + lv * 120;
-    if (st === 1) base = 2000 + lv * 350;
-    else if (st === 2) base = 6000 + lv * 800;
-    else if (st === 3) base = 18000 + lv * 1800;
-    else if (st >= 4) base = 45000 + lv * 3500;
+    if (pet.SpeciesId === 'gear_beast') {
+      base = 1500 + lv * 350;
+      if (st === 1) base = 6000 + lv * 1000;
+      else if (st === 2) base = 18000 + lv * 2200;
+      else if (st === 3) base = 48000 + lv * 4500;
+      else if (st >= 4) base = 110000 + lv * 8500;
+    } else {
+      if (st === 1) base = 2000 + lv * 350;
+      else if (st === 2) base = 6000 + lv * 800;
+      else if (st === 3) base = 18000 + lv * 1800;
+      else if (st >= 4) base = 45000 + lv * 3500;
+    }
     return druidActive ? Math.round(base * 1.20) : base;
   }
 
@@ -107,12 +115,12 @@ window.TLR_PETS = (function () {
     pd.Pets.forEach((p) => {
       if (p && (p.EvolutionStage | 0) >= 3 && p.SpeciesId) set[p.SpeciesId] = true;
     });
-    return (CAT.PET_SPECIES || []).filter((s) => !!set[s.id]).length;
+    return (CAT.PET_SPECIES || []).filter((s) => !s.isChromaticRare && !!set[s.id]).length;
   }
 
   function checkSuperDruidCondition(engine) {
-    const total = (CAT.PET_SPECIES || []).length;
-    return total > 0 && countSuperDruidReadySpecies(engine) >= total;
+    const regs = (CAT.PET_SPECIES || []).filter((s) => !s.isChromaticRare);
+    return regs.length > 0 && countSuperDruidReadySpecies(engine) >= regs.length;
   }
 
   function getTotalPetsPower(engine) {
@@ -166,9 +174,13 @@ window.TLR_PETS = (function () {
     return Math.max(100, Math.ceil(INSTANT_HATCH_COINS * Math.min(1, remSec / HATCH_TOTAL_SEC)));
   }
 
-  function grantExp(pet, add) {
+  function grantExp(pet, add, engine) {
     let up = 0;
-    pet.Exp = (pet.Exp | 0) + Math.max(0, add | 0);
+    let actual = Math.max(0, add | 0);
+    if (engine && window.TLR_MIDNIGHT && window.TLR_MIDNIGHT.hasMidnightLordSet && window.TLR_MIDNIGHT.hasMidnightLordSet(engine)) {
+      actual = Math.round(actual * 1.5);
+    }
+    pet.Exp = (pet.Exp | 0) + actual;
     while (pet.Exp >= expToNext(pet.Level)) {
       pet.Exp -= expToNext(pet.Level);
       pet.Level++;
@@ -185,12 +197,13 @@ window.TLR_PETS = (function () {
     let row = (sp.idx | 0) * 5 + st;
     if (st === 4 && sp.hasDualBranch) {
       row = SHEET_ROWS - 1;
-      col = (br === 2) ? 1 : 0;
+      if (sp.id === 'gear_beast') col = (br === 2) ? 3 : 2;
+      else col = (br === 2) ? 1 : 0;
     }
     const bgW = SHEET_COLS * size;
     const bgH = SHEET_ROWS * size;
     const aura = (st === 4 && sp.hasDualBranch)
-      ? (br === 2 ? '#84E0FF' : '#AC3EFF')
+      ? (br === 2 ? '#84E0FF' : (sp.id === 'gear_beast' ? '#F83452' : '#AC3EFF'))
       : (sp.aura || '#FFB84C');
     const fxStyle = st >= 4
       ? `filter:drop-shadow(0 0 8px ${aura}) drop-shadow(0 0 14px rgba(255,220,96,.85));`
@@ -198,9 +211,10 @@ window.TLR_PETS = (function () {
     return `<span style="display:inline-block;width:${size}px;height:${size}px;background-image:url('./assets/pets_sheet.png');background-size:${bgW}px ${bgH}px;background-position:-${col * size}px -${row * size}px;image-rendering:pixelated;${fxStyle}"></span>`;
   }
 
-  function eggSpriteHtml(size) {
-    const bgW = 13 * size;
-    return `<span style="display:inline-block;width:${size}px;height:${size}px;background-image:url('./assets/ui_sheet.png');background-size:${bgW}px ${size}px;background-position:-${12 * size}px 0;image-rendering:pixelated;"></span>`;
+  function eggSpriteHtml(size, isChromatic) {
+    const bgW = 14 * size;
+    const idx = isChromatic ? 13 : 12;
+    return `<span style="display:inline-block;width:${size}px;height:${size}px;background-image:url('./assets/ui_sheet.png');background-size:${bgW}px ${size}px;background-position:-${idx * size}px 0;image-rendering:pixelated;"></span>`;
   }
 
   // 运行时 UI 状态
@@ -369,18 +383,19 @@ window.TLR_PETS = (function () {
         <div class="card">
           <div style="font-size:13.5px;font-weight:900;margin-bottom:4px;">🥚 神秘宠物蛋孵化室 (${pd.Eggs.length}/${MAX_EGGS} · 已收养 ${pd.Pets.length}/${MAX_ADOPTED}只)</div>
           <div style="font-size:11px;color:var(--ink-sub);margin-bottom:10px;">1小时自然孵化 · 投入仿真币按比例加速（80,000币直接破壳）· 9种神宠随机获得（含黑洞狼/太阳鸟/小树人）！</div>
-          ${pd.Eggs.length === 0 ? '<div style="text-align:center;color:var(--ink-sub);padding:18px;">暂无宠物蛋，快去开礼盒惊喜掉蛋吧！</div>' : pd.Eggs.map((egg, idx) => {
+          ${pd.Eggs.length === 0 ? '<div style="text-align:center;color:var(--ink-sub);padding:18px;">暂无宠物蛋，快去开礼盒或击败镇妖塔 BOSS 掉蛋吧！</div>' : pd.Eggs.map((egg, idx) => {
             const rem = eggRemainingSec(egg);
             const ready = rem <= 0;
             const cost = instantCost(rem);
+            const chroma = !!egg.IsChromatic;
             const mm = String(Math.floor(rem / 60)).padStart(2, '0');
             const ss = String(rem % 60).padStart(2, '0');
             return `
-              <div style="display:flex;gap:10px;align-items:center;background:${ready ? '#ECFCF0' : '#FAF6EE'};border:1.5px solid ${ready ? '#48A866' : 'var(--border)'};border-radius:12px;padding:10px;margin-bottom:8px;">
-                ${eggSpriteHtml(50)}
+              <div style="display:flex;gap:10px;align-items:center;background:${chroma ? 'linear-gradient(135deg,#2C1E4A,#442868)' : (ready ? '#ECFCF0' : '#FAF6EE')};border:1.5px solid ${chroma ? '#FF92E0' : (ready ? '#48A866' : 'var(--border)')};border-radius:12px;padding:10px;margin-bottom:8px;color:${chroma ? '#fff' : 'inherit'};">
+                ${eggSpriteHtml(50, chroma)}
                 <div style="flex:1;">
-                  <div style="font-size:13px;font-weight:800;">🥚 神秘宠物蛋 #${idx + 1}</div>
-                  <div style="font-size:11.5px;color:${ready ? '#2C8A4B' : 'var(--ink-sub)'};margin:2px 0 6px;">${ready ? '✨ 已就绪！点击立刻破壳！' : `⏳ 剩余 ${mm}:${ss}`}</div>
+                  <div style="font-size:13px;font-weight:800;color:${chroma ? '#FFE276' : 'inherit'};">${chroma ? `🌈 炫彩机械宠物蛋 #${idx + 1}` : `🥚 神秘宠物蛋 #${idx + 1}`}</div>
+                  <div style="font-size:11.5px;color:${chroma ? '#A4E8FF' : (ready ? '#2C8A4B' : 'var(--ink-sub)')};margin:2px 0 6px;">${ready ? '✨ 已就绪！点击立刻破壳！' : `⏳ 剩余 ${mm}:${ss}`}</div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     ${ready
                       ? `<button class="btn btn-leaf btn-xs pet-egg-hatch" data-uid="${egg.Uid}">🎉 立即破壳孵化！</button>`
@@ -391,6 +406,25 @@ window.TLR_PETS = (function () {
               </div>
             `;
           }).join('')}
+        </div>
+      `;
+    } else if (active && active.SpeciesId === 'gear_beast') {
+      const inv = (engine.data.Inventory || []).filter((s) => (s.Count | 0) > 0).slice().sort((a, b) => {
+        const da = CAT.ITEM_BY_ID[a.ItemId], db = CAT.ITEM_BY_ID[b.ItemId];
+        return ((db && db.price) || 0) - ((da && da.price) || 0);
+      }).slice(0, 16);
+      bodyHtml = `
+        <div class="card">
+          <div style="font-size:13.5px;font-weight:900;color:#2E62A8;margin-bottom:4px;">⚙ 齿轮兽专属吞噬舱（点击仓库藏品投喂成长）</div>
+          <div style="font-size:11px;color:var(--ink-sub);margin-bottom:10px;">吞噬的藏品品质与价值越高，经验暴涨越快！✨ 传闻核心反应炉会铭记它吞噬过的藏品气息，悄然指引终极觉醒的命运……</div>
+          ${inv.length === 0 ? '<div style="text-align:center;color:var(--ink-sub);padding:16px;">仓库暂无未强化藏品可供投喂！</div>' : `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              ${inv.map((sl) => {
+                const def = CAT.ITEM_BY_ID[sl.ItemId];
+                if (!def) return '';
+                return `<button class="btn btn-xs pet-gear-feed" data-id="${def.id}" style="text-align:left;padding:7px 8px;">⚙ ${esc(def.name.slice(0, 8))} <span style="opacity:.75;">×${sl.Count} (${def.price}币)</span></button>`;
+              }).join('')}
+            </div>`}
         </div>
       `;
     } else {
@@ -444,7 +478,7 @@ window.TLR_PETS = (function () {
       state.speech = sp.quotes[Math.floor(Math.random() * sp.quotes.length)];
       active.Mood = Math.min(100, (active.Mood | 0) + 5);
       active.Affinity = (active.Affinity | 0) + 2;
-      const up = grantExp(active, 6);
+      const up = grantExp(active, 6, engine);
       state.status = up > 0 ? `💕 抚摸让【${getPetDisplayName(active)}】升至 Lv.${active.Level}！` : `💕 【${getPetDisplayName(active)}】开心地蹭了蹭你！`;
       engine.save();
       if (engine.data.Settings.EnableSound) audio.playTap();
@@ -495,7 +529,13 @@ window.TLR_PETS = (function () {
           const oldName = getPetDisplayName(active);
           engine.data.Coins -= cost;
           active.EvolutionStage = nextSt;
-          if (nextSt === 4 && sp.hasDualBranch) active.UltimateBranch = branchChoice === 2 ? 2 : 1;
+          if (nextSt === 4 && sp.hasDualBranch && !sp.feedsOnCollectibles) {
+            if (sp.feedsOnCollectibles) {
+              active.UltimateBranch = ((active.LightFeedScore | 0) > (active.DarkFeedScore | 0)) ? 2 : 1;
+            } else {
+              active.UltimateBranch = branchChoice === 2 ? 2 : 1;
+            }
+          }
           const newName = getPetDisplayName(active);
           active.Nickname = newName;
           active.Mood = 100;
@@ -511,7 +551,7 @@ window.TLR_PETS = (function () {
           render();
         };
 
-        if (nextSt === 4 && sp.hasDualBranch) {
+        if (nextSt === 4 && sp.hasDualBranch && !sp.feedsOnCollectibles) {
           openModal(`
             <h3 style="font-size:15.5px;color:#5B2A8E;margin-bottom:6px;">👑 终极双分支觉醒（消耗 ${cost.toLocaleString()} 币）</h3>
             <div style="font-size:12px;color:var(--ink-sub);margin-bottom:10px;">为 <b>【${esc(getPetDisplayName(active))}】</b> 选择一黑一白终极形态：</div>
@@ -566,7 +606,7 @@ window.TLR_PETS = (function () {
         active.Mood = Math.min(100, (active.Mood | 0) + (out === 1 ? 14 : (out === 0 ? 8 : 5)));
         active.Affinity = (active.Affinity | 0) + aff;
         pd.TotalMiniGamesPlayed = (pd.TotalMiniGamesPlayed | 0) + 1;
-        const up = grantExp(active, exp);
+        const up = grantExp(active, exp, engine);
         let bonus = '';
         if (out === 1 && Math.random() < 0.18) { engine._createBox(Math.random() < 0.35 ? 2 : 1, '宠物猜拳彩蛋'); bonus = ' + 🎁叼来幸运礼盒!'; }
         const mv = ['✌剪刀', '✊石头', '🖐布'];
@@ -590,7 +630,7 @@ window.TLR_PETS = (function () {
         active.Mood = Math.min(100, (active.Mood | 0) + (won ? 20 : 6));
         active.Affinity = (active.Affinity | 0) + (won ? 16 : 6);
         pd.TotalMiniGamesPlayed = (pd.TotalMiniGamesPlayed | 0) + 1;
-        const up = grantExp(active, exp);
+        const up = grantExp(active, exp, engine);
         let bonus = '';
         if (won && Math.random() < 0.22) { engine._createBox(2, '宠物藏零食彩蛋'); bonus = ' + 🎁翻出蓝礼盒!'; }
         state.speech = won ? '居然一眼看穿啦，太神了！' : '嘻嘻，我的魔术手法不错吧～';
@@ -627,7 +667,7 @@ window.TLR_PETS = (function () {
             pd.TotalMiniGamesPlayed = (pd.TotalMiniGamesPlayed | 0) + 1;
             const newRec = sc > (pd.BestCatchScore | 0);
             if (newRec) pd.BestCatchScore = sc;
-            const up = grantExp(active, exp);
+            const up = grantExp(active, exp, engine);
             let bonus = '';
             if (sc >= 10 && Math.random() < 0.30) { engine._createBox(sc >= 16 ? 3 : 2, '宠物拍拍乐彩蛋'); bonus = sc >= 16 ? ' + 🎁赠紫礼盒!' : ' + 🎁赠蓝礼盒!'; }
             state.speech = sc >= 10 ? '哇！！主人手速太神啦！！' : '嘿嘿，下次再拍更多星星！';
@@ -686,12 +726,18 @@ window.TLR_PETS = (function () {
         const idx = pd.Eggs.findIndex((e) => e.Uid === b.dataset.uid);
         if (idx < 0) return;
         if (eggRemainingSec(pd.Eggs[idx]) > 0) { showToast('还没孵化完成哦！'); return; }
-        pd.Eggs.splice(idx, 1);
-        const sp = CAT.PET_SPECIES[Math.floor(Math.random() * CAT.PET_SPECIES.length)];
+        const egg = pd.Eggs.splice(idx, 1)[0];
+        let sp;
+        if (egg && egg.IsChromatic) {
+          sp = getSpecies('gear_beast');
+        } else {
+          const regs = CAT.PET_SPECIES.filter((s) => !s.isChromaticRare);
+          sp = regs[Math.floor(Math.random() * regs.length)];
+        }
         const ci = Math.floor(Math.random() * CAT.PET_COLOR_NAMES.length);
         const pet = {
           Uid: uid(), SpeciesId: sp.id, ColorVariant: ci, Nickname: sp.name,
-          Level: 1, Exp: 0, EvolutionStage: 0, UltimateBranch: 0,
+          Level: 1, Exp: 0, EvolutionStage: 0, UltimateBranch: 0, DarkFeedScore: 0, LightFeedScore: 0,
           Hunger: 85, Mood: 90, Affinity: 10,
           HatchedAt: new Date().toLocaleString(), LastDecayUtc: new Date().toISOString()
         };
@@ -734,13 +780,46 @@ window.TLR_PETS = (function () {
         active.Hunger = Math.min(100, (active.Hunger | 0) + fd.hunger);
         active.Mood = Math.min(100, (active.Mood | 0) + fd.mood);
         active.Affinity = (active.Affinity | 0) + fd.affinity;
-        const up = grantExp(active, fd.exp);
+        const up = grantExp(active, fd.exp, engine);
+        const stGain = window.TLR_MIDNIGHT && window.TLR_MIDNIGHT.tryProcStaminaRecovery ? window.TLR_MIDNIGHT.tryProcStaminaRecovery(engine, 0.10) : 0;
+        const stTag = stGain > 0 ? ` + ⚡恢复秘境体力+${stGain}!` : '';
         engine.save();
         if (engine.data.Settings.EnableSound) audio.playOpen(up ? 4 : 1, false, false);
         const dn = getPetDisplayName(active);
         const canEvoTip = (active.EvolutionStage < 4 && active.Level >= (EVO_REQ_LEVELS[active.EvolutionStage + 1] || 99)) ? ' ⚡可进化!' : '';
         state.speech = up ? '耶！！我吃饱升级变强啦！' : '唔姆唔姆～好好吃，谢谢主人！';
-        state.status = up ? `✨ 喂食「${fd.name}」成功！【${dn}】升至 Lv.${active.Level}${canEvoTip}` : `🍖 喂食「${fd.name}」成功！经验+${fd.exp}${canEvoTip}`;
+        state.status = up ? `✨ 喂食「${fd.name}」成功！【${dn}】升至 Lv.${active.Level}${canEvoTip}${stTag}` : `🍖 喂食「${fd.name}」成功！经验+${fd.exp}${canEvoTip}${stTag}`;
+        showToast(state.status);
+        render();
+      };
+    });
+
+    document.querySelectorAll('.pet-gear-feed').forEach((b) => {
+      b.onclick = () => {
+        if (!active || active.SpeciesId !== 'gear_beast') return;
+        const itemId = b.dataset.id;
+        const def = CAT.ITEM_BY_ID[itemId];
+        if (!def) return;
+        const sl = (engine.data.Inventory || []).find((s) => s.ItemId === itemId && (s.Count | 0) > 0);
+        if (!sl) { showToast('仓库中该藏品数量不足！'); return; }
+        sl.Count--;
+        if (sl.Count <= 0) engine.data.Inventory = engine.data.Inventory.filter((s) => (s.Count | 0) > 0);
+        const exp = Math.max(15, Math.round(def.price * (0.45 + def.rarity * 0.25) + def.rarity * 25));
+        const w = Math.max(10, def.price);
+        const isDark = def.rarity === 7 || def.rarity === 5 || ['CF', 'APEX', '赌场', '秘境', '三角洲', '数码', '工具'].includes(def.theme);
+        if (isDark) active.DarkFeedScore = (active.DarkFeedScore | 0) + w;
+        else active.LightFeedScore = (active.LightFeedScore | 0) + w;
+        active.Hunger = Math.min(100, (active.Hunger | 0) + 20 + def.rarity * 8);
+        active.Mood = Math.min(100, (active.Mood | 0) + 15);
+        active.Affinity = (active.Affinity | 0) + 8 + def.rarity * 4;
+        const up = grantExp(active, exp, engine);
+        const stGain = window.TLR_MIDNIGHT && window.TLR_MIDNIGHT.tryProcStaminaRecovery ? window.TLR_MIDNIGHT.tryProcStaminaRecovery(engine, 0.10) : 0;
+        const stTag = stGain > 0 ? ` + ⚡恢复秘境体力+${stGain}!` : '';
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playOpen(up ? 6 : 4, false, false);
+        const hint = isDark ? '（核心深处传来低沉的暗影轰鸣…）' : '（核心闪烁了一丝圣洁的微光…）';
+        state.speech = up ? '轰！！吞噬藏品能量飙升，我升级啦！' : '咔嚓咔嚓……美味的藏品能量，核心正在共鸣！';
+        state.status = `⚙ 吞噬「${def.name}」！经验+${exp}${up ? ` ★Lv.${active.Level}!` : ''}${stTag} ${hint}`;
         showToast(state.status);
         render();
       };
@@ -763,7 +842,15 @@ window.TLR_PETS = (function () {
       const p = boxRarity >= 4 ? 0.038 : 0.025;
       if (Math.random() >= p) return false;
       const iso = new Date().toISOString();
-      pd.Eggs.push({ Uid: uid(), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 0 });
+      pd.Eggs.push({ Uid: uid(), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 0, IsChromatic: false });
+      return true;
+    },
+    tryGrantChromaticEgg(engine, prob) {
+      const pd = ensurePets(engine);
+      if (pd.Eggs.length >= MAX_EGGS) return false;
+      if (Math.random() >= (prob || 0.10)) return false;
+      const iso = new Date().toISOString();
+      pd.Eggs.push({ Uid: uid(), ObtainedAtUtc: iso, HatchStartUtc: iso, ReducedSeconds: 0, IsChromatic: true });
       return true;
     }
   };

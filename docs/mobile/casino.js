@@ -97,11 +97,12 @@
 
   // ==================== 每日任务引擎扩展 ====================
   Proto._ensureDailyQuestToday = function () {
-    if (!this.data.DailyQuests) this.data.DailyQuests = { DateKey: '', BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, ClaimedIds: [] };
+    if (!this.data.DailyQuests) this.data.DailyQuests = { DateKey: '', BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, MidnightWins: 0, ClaimedIds: [] };
+    if (typeof this.data.DailyQuests.MidnightWins !== 'number') this.data.DailyQuests.MidnightWins = 0;
     if (!Array.isArray(this.data.DailyQuests.ClaimedIds)) this.data.DailyQuests.ClaimedIds = [];
     const tk = todayKey();
     if (this.data.DailyQuests.DateKey !== tk) {
-      this.data.DailyQuests = { DateKey: tk, BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, ClaimedIds: [] };
+      this.data.DailyQuests = { DateKey: tk, BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, MidnightWins: 0, ClaimedIds: [] };
     }
   };
   Proto._bumpDailyQuest = function (cat, n) {
@@ -110,11 +111,12 @@
     else if (cat === 'Casino') this.data.DailyQuests.CasinoGames += (n || 1);
     else if (cat === 'Synth') this.data.DailyQuests.SynthsDone += (n || 1);
     else if (cat === 'Slot') this.data.DailyQuests.SlotSpins += (n || 1);
+    else if (cat === 'Midnight') this.data.DailyQuests.MidnightWins = (this.data.DailyQuests.MidnightWins | 0) + (n || 1);
   };
   Proto.getDailyQuestStatuses = function () {
     this._ensureDailyQuestToday();
     const dq = this.data.DailyQuests;
-    const progOf = (c) => (c === 'Boxes' ? dq.BoxesUsed : (c === 'Casino' ? dq.CasinoGames : (c === 'Synth' ? dq.SynthsDone : dq.SlotSpins)));
+    const progOf = (c) => (c === 'Boxes' ? dq.BoxesUsed : (c === 'Casino' ? dq.CasinoGames : (c === 'Synth' ? dq.SynthsDone : (c === 'Midnight' ? (dq.MidnightWins | 0) : dq.SlotSpins))));
     return (CAT.DAILY_QUESTS || []).map((q) => {
       const progress = progOf(q.category) || 0;
       const claimed = dq.ClaimedIds.indexOf(q.id) >= 0;

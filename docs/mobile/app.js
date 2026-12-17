@@ -59,7 +59,7 @@
   }
 
   function uiSpriteHtml(idx, size, silhouette) {
-    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${13 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
+    return `<span class="ui-sprite${silhouette ? ' silhouette' : ''}" style="width:${size}px;height:${size}px;background-size:${14 * size}px ${size}px;background-position:${-idx * size}px 0;"></span>`;
   }
 
   function getRavenSpriteIdx(sc) {

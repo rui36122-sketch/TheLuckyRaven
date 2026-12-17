@@ -43,14 +43,24 @@ window.TLR_MIDNIGHT = (function () {
     return { floor: f, isBoss: false, enemyId: 'mob_' + mi, mobIdx: mi, enemyName: `${MOB_NAMES[mi]} Lv.${f}`, enemyTitle: `第 ${f} 层秘境守卫`, skillName: '⚡ 秘境突袭', skillDesc: '蓄力发动秘境能量突袭！', recPower: recPow, rewardPoints: 1000, aura: '#A678F2' };
   }
 
+  function hasMidnightLordSet(engine) {
+    const items = (engine && engine.data && engine.data.ShowcaseItems) || [];
+    const ids = CAT.MIDNIGHT_EXCLUSIVE_IDS || [];
+    if (!ids.length || items.length < ids.length) return false;
+    const have = {};
+    items.forEach((e) => { have[e.ItemId] = true; });
+    return ids.every((id) => !!have[id]);
+  }
+
   function calcPetBonusPower(pet) {
     if (!pet) return 0;
-    return Math.max(1, pet.Level | 0) * 18000 + Math.max(0, pet.EvolutionStage | 0) * 120000;
+    const isGear = pet.SpeciesId === 'gear_beast';
+    return Math.max(1, pet.Level | 0) * (isGear ? 45000 : 18000) + Math.max(0, pet.EvolutionStage | 0) * (isGear ? 300000 : 120000);
   }
 
   function ensureMidnight(engine) {
     if (!engine.data.Midnight || typeof engine.data.Midnight !== 'object') {
-      engine.data.Midnight = { Stamina: MAX_STAMINA, LastStaminaTickUtc: new Date().toISOString(), LastNoonResetDate: '', HighestClearedFloor: 0, Points: 0, SelectedPetUid: '', ShopRefreshesUsed: 0, StrongestMarkClaimed: false, InRun: false, RunCurrentFloor: 0, RunPendingPoints: 0, ShopOffers: [] };
+      engine.data.Midnight = { Stamina: MAX_STAMINA, LastStaminaTickUtc: new Date().toISOString(), LastNoonResetDate: '', HighestClearedFloor: 0, Points: 0, SelectedPetUid: '', ShopRefreshesUsed: 0, StrongestMarkClaimed: false, InRun: false, RunCurrentFloor: 0, RunPendingPoints: 0, LastRefillVersion: '', ShopOffers: [] };
     }
     const m = engine.data.Midnight;
     if (typeof m.InRun !== 'boolean') m.InRun = false;
@@ -61,6 +71,13 @@ window.TLR_MIDNIGHT = (function () {
     const now = new Date();
     const nowMs = Date.now();
     const key = todayLocalKey();
+
+    // v3.4.0 每次版本更新自动回满午夜秘境体力至 10 点！
+    if (m.LastRefillVersion !== CAT.APP_VERSION) {
+      m.Stamina = MAX_STAMINA;
+      m.LastRefillVersion = CAT.APP_VERSION;
+      m.LastStaminaTickUtc = now.toISOString();
+    }
 
     if (now.getHours() >= 12 && m.LastNoonResetDate !== key) {
       m.Stamina = MAX_STAMINA;
@@ -74,9 +91,10 @@ window.TLR_MIDNIGHT = (function () {
       if (!isNaN(lastMs)) {
         const elSec = Math.floor((nowMs - lastMs) / 1000);
         if (elSec >= REGEN_SEC) {
-          const gain = Math.floor(elSec / REGEN_SEC);
-          m.Stamina = Math.min(MAX_STAMINA, m.Stamina + gain);
-          m.LastStaminaTickUtc = m.Stamina >= MAX_STAMINA ? now.toISOString() : new Date(lastMs + gain * REGEN_SEC * 1000).toISOString();
+          const ticks = Math.floor(elSec / REGEN_SEC);
+          const perTick = hasMidnightLordSet(engine) ? 2 : 1;
+          m.Stamina = Math.min(MAX_STAMINA, m.Stamina + ticks * perTick);
+          m.LastStaminaTickUtc = m.Stamina >= MAX_STAMINA ? now.toISOString() : new Date(lastMs + ticks * REGEN_SEC * 1000).toISOString();
         }
       } else {
         m.LastStaminaTickUtc = now.toISOString();
@@ -87,6 +105,17 @@ window.TLR_MIDNIGHT = (function () {
 
     if (m.ShopOffers.length === 0) rollShopOffers(engine, false);
     return m;
+  }
+
+  function tryProcStaminaRecovery(engine, prob) {
+    const m = ensureMidnight(engine);
+    if (m.Stamina >= MAX_STAMINA) return 0;
+    if (Math.random() >= (prob || 0.10)) return 0;
+    const add = hasMidnightLordSet(engine) ? 2 : 1;
+    const before = m.Stamina;
+    m.Stamina = Math.min(MAX_STAMINA, m.Stamina + add);
+    if (m.Stamina >= MAX_STAMINA) m.LastStaminaTickUtc = new Date().toISOString();
+    return m.Stamina - before;
   }
 
   function nextStaminaSec(m) {
@@ -193,7 +222,8 @@ window.TLR_MIDNIGHT = (function () {
 
     if (act === 1) {
       if (b.pet) {
-        const mult = 1.05 + (b.pet.EvolutionStage | 0) * 0.14 + Math.min(20, b.pet.Level | 0) * 0.015;
+        const gearBonus = b.pet.SpeciesId === 'gear_beast' ? 0.35 : 0;
+        const mult = 1.05 + gearBonus + (b.pet.EvolutionStage | 0) * 0.14 + Math.min(20, b.pet.Level | 0) * 0.015;
         let raw = pAtk * mult * (0.94 + Math.random() * 0.16);
         const crit = Math.random() < (0.20 + (b.pet.EvolutionStage | 0) * 0.05);
         if (crit) raw *= 1.48;
@@ -267,9 +297,18 @@ window.TLR_MIDNIGHT = (function () {
       return;
     }
 
+    if (engine._bumpDailyQuest) engine._bumpDailyQuest('Midnight', 1);
     if (b.info.floor > (m.HighestClearedFloor | 0)) m.HighestClearedFloor = b.info.floor;
     b.pointsEarned = b.info.rewardPoints;
     m.RunPendingPoints = (m.RunPendingPoints | 0) + b.pointsEarned;
+
+    // 击败镇妖塔 BOSS 有小概率爆出【🌈 炫彩宠物蛋】！
+    let droppedChroma = false;
+    if (b.info.isBoss && window.TLR_PETS && window.TLR_PETS.tryGrantChromaticEgg) {
+      const eggProb = 0.08 + (b.info.floor / 5) * 0.012;
+      droppedChroma = window.TLR_PETS.tryGrantChromaticEgg(engine, eggProb);
+    }
+    const eggNote = droppedChroma ? ' 🌈奇迹降临！BOSS爆出【炫彩宠物蛋】！' : '';
 
     if (b.info.floor >= MAX_FLOOR) {
       const totalSettled = m.RunPendingPoints;
@@ -283,14 +322,14 @@ window.TLR_MIDNIGHT = (function () {
         engine._addNormalItem('mr_k01');
         b.firstStrongest = true;
       }
-      b.summary = b.firstStrongest
+      b.summary = (b.firstStrongest
         ? `🏆 史诗通关第 30 层！全额带走本轮 +${totalSettled.toLocaleString()} 积分，解锁【👑 最强之人】成就与专属黑色遗留【强者印记】！`
-        : `🏆 完美通关第 30 层！全额结算本轮 +${totalSettled.toLocaleString()} 午夜秘境积分！`;
+        : `🏆 完美通关第 30 层！全额结算本轮 +${totalSettled.toLocaleString()} 午夜秘境积分！`) + eggNote;
     } else {
       m.InRun = true;
       m.RunCurrentFloor = b.info.floor + 1;
       b.runPendingAfter = m.RunPendingPoints;
-      b.summary = `🎉 第 ${b.info.floor} 层胜出（+${b.pointsEarned.toLocaleString()}分）！本轮暂存积分：${m.RunPendingPoints.toLocaleString()} 分 — 可【免费闯下一层】或【💰 见好就收】全额带走！`;
+      b.summary = `🎉 第 ${b.info.floor} 层胜出（+${b.pointsEarned.toLocaleString()}分）！本轮暂存积分：${m.RunPendingPoints.toLocaleString()} 分 — 可【免费闯下一层】或【💰 见好就收】全额带走！${eggNote}`;
     }
     engine.save();
     engine.checkAchievements(true);
@@ -582,5 +621,5 @@ window.TLR_MIDNIGHT = (function () {
     });
   }
 
-  return { ensureMidnight, renderMidnightTab };
+  return { ensureMidnight, renderMidnightTab, hasMidnightLordSet, tryProcStaminaRecovery };
 })();

@@ -179,7 +179,7 @@ window.TLR_ENGINE = (function () {
         WesternRangerRewardClaimed: false, GamblingGodStreakAwarded: false,
         PawnedItems: [], ShopOffers: [], ActiveDebtNote: null
       },
-      DailyQuests: { DateKey: '', BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, ClaimedIds: [] },
+      DailyQuests: { DateKey: '', BoxesUsed: 0, CasinoGames: 0, SynthsDone: 0, SlotSpins: 0, MidnightWins: 0, ClaimedIds: [] },
       Settings: {
         DropChancePercent: 1.0,
         ShowDropToast: true,
@@ -2080,7 +2080,7 @@ window.TLR_ENGINE = (function () {
         TotalPower: 0, NormalItemCount: 0, SetItemCount: 0, FigurineItemCount: 0,
         HasLaoBing1: false, HasLaoBing2: false, HasLaoBing3: false, HasHaoSet: false, HasChenSet: false,
         HasCabbageSet: false, HasGoldSet: false, HasBogeSet: false, HasRuiSet: false, HasPengSet: false,
-        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false, HasDeltaOpsSet: false, HasPokemonSet: false,
+        HasTarotClubSet: false, HasCasinoKingSet: false, HasNinjaGodSet: false, HasPirateKingSet: false, HasDeltaOpsSet: false, HasPokemonSet: false, HasMidnightLordSet: false,
         HasPolarEasterEgg: false, Items: [], ActiveSynergyTags: []
       };
       const present = {};
@@ -2120,6 +2120,7 @@ window.TLR_ENGINE = (function () {
           else if (set.id === 'pirate_king_set') sum.HasPirateKingSet = true;
           else if (set.id === 'delta_ops_set') sum.HasDeltaOpsSet = true;
           else if (set.id === 'pokemon_master_set') sum.HasPokemonSet = true;
+          else if (set.id === 'midnight_lord_set') sum.HasMidnightLordSet = true;
           sum.ActiveSynergyTags.push(`★ ${set.name} (${set.mult}x)`);
           set.itemIds.forEach((id) => {
             if (!bestFullSet[id] || set.mult > bestFullSet[id].mult) bestFullSet[id] = set;
