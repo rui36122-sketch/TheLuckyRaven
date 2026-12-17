@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.4.0 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.4.1 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.4.0";
+  const APP_VERSION = "3.4.1";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 34;
-  const CURRENT_UPDATE_REWARD = { version: "3.4.0", coins: 50000, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 10, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "50,000 仿真币 + 金色·传说礼盒 × 10" };
+  const CURRENT_UPDATE_REWARD = { version: "3.4.1", coins: 50000, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 10, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "50,000 仿真币 + 金色·传说礼盒 × 10" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },

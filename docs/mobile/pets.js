@@ -7,6 +7,11 @@ window.TLR_PETS = (function () {
   const MAX_ADOPTED = CAT.PET_MAX_ADOPTED || 10;
   const EVO_REQ_LEVELS = CAT.PET_EVO_REQ_LEVELS || [1, 3, 6, 10, 15];
   const EVO_COSTS = CAT.PET_EVO_COSTS || [0, 15000, 45000, 100000, 250000];
+  const GEAR_EVO_DEVOUR = [0, 5000, 20000, 50000, 100000];
+  function getGearDevouredValue(pet) {
+    if (!pet) return 0;
+    return Math.max(0, pet.DarkFeedScore | 0) + Math.max(0, pet.LightFeedScore | 0);
+  }
   const STAGE_NAMES = CAT.PET_STAGE_NAMES || ['幼年体', '成长体', '完全体', '究极进化体', '终极进化体'];
   const SHEET_COLS = CAT.PET_SHEET_COLS || 6;
   const SHEET_ROWS = CAT.PET_SHEET_ROWS || 46;
@@ -413,9 +418,11 @@ window.TLR_PETS = (function () {
         const da = CAT.ITEM_BY_ID[a.ItemId], db = CAT.ITEM_BY_ID[b.ItemId];
         return ((db && db.price) || 0) - ((da && da.price) || 0);
       }).slice(0, 16);
+      const curDev = getGearDevouredValue(active);
+      const nextDev = (active.EvolutionStage | 0) < 4 ? (GEAR_EVO_DEVOUR[(active.EvolutionStage | 0) + 1] || 100000) : 100000;
       bodyHtml = `
         <div class="card">
-          <div style="font-size:13.5px;font-weight:900;color:#2E62A8;margin-bottom:4px;">⚙ 齿轮兽专属吞噬舱（点击仓库藏品投喂成长）</div>
+          <div style="font-size:13px;font-weight:900;color:#2E62A8;margin-bottom:4px;">⚙ 齿轮兽吞噬舱（已吞噬 ${curDev.toLocaleString()} / 终极需 100,000 币 · 下阶需 ${nextDev.toLocaleString()} 币）</div>
           <div style="font-size:11px;color:var(--ink-sub);margin-bottom:10px;">吞噬的藏品品质与价值越高，经验暴涨越快！✨ 传闻核心反应炉会铭记它吞噬过的藏品气息，悄然指引终极觉醒的命运……</div>
           ${inv.length === 0 ? '<div style="text-align:center;color:var(--ink-sub);padding:16px;">仓库暂无未强化藏品可供投喂！</div>' : `
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
@@ -522,8 +529,16 @@ window.TLR_PETS = (function () {
         const reqLv = EVO_REQ_LEVELS[nextSt] || 99;
         const cost = EVO_COSTS[nextSt] || 0;
         if (active.Level < reqLv) { showToast(`等级不足！进化至【${stageLabel(nextSt)}】需要 Lv.${reqLv}！`); return; }
-        if (engine.data.Coins < cost) { showToast(`仿真币不足！进化需要 ${cost.toLocaleString()} 币！`); return; }
         const sp = getSpecies(active.SpeciesId);
+        if (sp.feedsOnCollectibles) {
+          const reqDev = GEAR_EVO_DEVOUR[nextSt] || 100000;
+          const curDev = getGearDevouredValue(active);
+          if (curDev < reqDev) {
+            showToast(`⚙ 吞噬藏品总价值不足！进化至【${stageLabel(nextSt)}】至少需累计吞噬价值 ${reqDev.toLocaleString()} 币藏品（当前 ${curDev.toLocaleString()} 币）！`);
+            return;
+          }
+        }
+        if (engine.data.Coins < cost) { showToast(`仿真币不足！进化需要 ${cost.toLocaleString()} 币！`); return; }
 
         const doEvolve = (branchChoice) => {
           const oldName = getPetDisplayName(active);
@@ -804,8 +819,8 @@ window.TLR_PETS = (function () {
         if (!sl) { showToast('仓库中该藏品数量不足！'); return; }
         sl.Count--;
         if (sl.Count <= 0) engine.data.Inventory = engine.data.Inventory.filter((s) => (s.Count | 0) > 0);
-        const exp = Math.max(15, Math.round(def.price * (0.45 + def.rarity * 0.25) + def.rarity * 25));
-        const w = Math.max(10, def.price);
+        const exp = Math.max(4, Math.round(def.price * (0.065 + def.rarity * 0.008)));
+        const w = Math.max(1, def.price);
         const isDark = def.rarity === 7 || def.rarity === 5 || ['CF', 'APEX', '赌场', '秘境', '三角洲', '数码', '工具'].includes(def.theme);
         if (isDark) active.DarkFeedScore = (active.DarkFeedScore | 0) + w;
         else active.LightFeedScore = (active.LightFeedScore | 0) + w;
