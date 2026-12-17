@@ -1,5 +1,5 @@
 {
-  "version": "3.3.1",
-  "notes": "【v3.3.1 午夜秘境连闯与见好就收机制】1. 每次进入午夜秘境仅消耗1点体力，挑战下一层免体力！2. 挑战过程中随时可点击【💰 见好就收】全额带走本轮积分，挑战失败则本轮积分减半并退出秘境！3. 完整包含 v3.3.0 全新30层镇妖塔、6大BOSS、19件新藏品、秘境积分商城与更新赠送(10金礼盒+50,000仿真币)！",
-  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.3.1/TheLuckyRaven_Update.zip"
+  "version": "3.4.0",
+  "notes": "【v3.4.0 秘境主宰 · 炫彩蛋与至强神宠齿轮兽】1. 每次版本更新自动回满午夜秘境体力至10点！喂宠/合成/锻造成功小概率回复秘境体力！2. 每日任务新增午夜秘境挑战成功 1/3/5/10 次丰厚奖励！3. 新增套装【🌙 秘境主宰】(集齐12件BOSS限定)：3.0x战力 + 每次回体额外+1 + 宠物互动经验+50%！4. 击败镇妖塔BOSS小概率爆出【🌈 炫彩宠物蛋】，必出至强最帅稀有神宠【⚙ 齿轮兽】(吞噬藏品成长→齿轮暴龙→机械巨龙→机械主宰者→隐藏双王：纯白/暗黑机械之王)！",
+  "download_url": "https://github.com/rui36122-sketch/TheLuckyRaven/releases/download/v3.4.0/TheLuckyRaven_Update.zip"
 }
