@@ -50,9 +50,12 @@ window.TLR_MIDNIGHT = (function () {
 
   function ensureMidnight(engine) {
     if (!engine.data.Midnight || typeof engine.data.Midnight !== 'object') {
-      engine.data.Midnight = { Stamina: MAX_STAMINA, LastStaminaTickUtc: new Date().toISOString(), LastNoonResetDate: '', HighestClearedFloor: 0, Points: 0, SelectedPetUid: '', ShopRefreshesUsed: 0, StrongestMarkClaimed: false, ShopOffers: [] };
+      engine.data.Midnight = { Stamina: MAX_STAMINA, LastStaminaTickUtc: new Date().toISOString(), LastNoonResetDate: '', HighestClearedFloor: 0, Points: 0, SelectedPetUid: '', ShopRefreshesUsed: 0, StrongestMarkClaimed: false, InRun: false, RunCurrentFloor: 0, RunPendingPoints: 0, ShopOffers: [] };
     }
     const m = engine.data.Midnight;
+    if (typeof m.InRun !== 'boolean') m.InRun = false;
+    if (typeof m.RunCurrentFloor !== 'number') m.RunCurrentFloor = 0;
+    if (typeof m.RunPendingPoints !== 'number') m.RunPendingPoints = 0;
     if (!Array.isArray(m.ShopOffers)) m.ShopOffers = [];
     m.Stamina = Math.max(0, Math.min(MAX_STAMINA, m.Stamina | 0));
     const now = new Date();
@@ -246,22 +249,49 @@ window.TLR_MIDNIGHT = (function () {
   function finishBattle(engine, b, win) {
     b.finished = true;
     b.victory = win;
+    const m = ensureMidnight(engine);
     if (!win) {
-      b.summary = `💔 惜败于第 ${b.info.floor} 层【${b.info.enemyName}】！建议强化收藏室或进化宠物后再来挑战！`;
+      const pending = Math.max(0, m.RunPendingPoints | 0);
+      const half = Math.floor(pending / 2);
+      const lost = pending - half;
+      if (half > 0) m.Points = (m.Points | 0) + half;
+      m.RunPendingPoints = 0;
+      m.InRun = false;
+      m.RunCurrentFloor = 0;
+      b.runPendingAfter = 0;
+      b.summary = half > 0
+        ? `💔 挑战第 ${b.info.floor} 层【${b.info.enemyName}】失败！本轮暂存积分减半结算：带走 +${half.toLocaleString()} 分（损失 ${lost.toLocaleString()} 分），已退出秘境！`
+        : `💔 惜败于第 ${b.info.floor} 层【${b.info.enemyName}】，已退出午夜秘境！`;
+      engine.save();
+      engine.emit();
       return;
     }
-    const m = ensureMidnight(engine);
+
     if (b.info.floor > (m.HighestClearedFloor | 0)) m.HighestClearedFloor = b.info.floor;
     b.pointsEarned = b.info.rewardPoints;
-    m.Points = (m.Points | 0) + b.pointsEarned;
-    if (b.info.floor >= MAX_FLOOR && !m.StrongestMarkClaimed) {
-      m.StrongestMarkClaimed = true;
-      engine._addNormalItem('mr_k01');
-      b.firstStrongest = true;
+    m.RunPendingPoints = (m.RunPendingPoints | 0) + b.pointsEarned;
+
+    if (b.info.floor >= MAX_FLOOR) {
+      const totalSettled = m.RunPendingPoints;
+      m.Points = (m.Points | 0) + totalSettled;
+      m.RunPendingPoints = 0;
+      m.InRun = false;
+      m.RunCurrentFloor = 0;
+      b.runPendingAfter = 0;
+      if (!m.StrongestMarkClaimed) {
+        m.StrongestMarkClaimed = true;
+        engine._addNormalItem('mr_k01');
+        b.firstStrongest = true;
+      }
+      b.summary = b.firstStrongest
+        ? `🏆 史诗通关第 30 层！全额带走本轮 +${totalSettled.toLocaleString()} 积分，解锁【👑 最强之人】成就与专属黑色遗留【强者印记】！`
+        : `🏆 完美通关第 30 层！全额结算本轮 +${totalSettled.toLocaleString()} 午夜秘境积分！`;
+    } else {
+      m.InRun = true;
+      m.RunCurrentFloor = b.info.floor + 1;
+      b.runPendingAfter = m.RunPendingPoints;
+      b.summary = `🎉 第 ${b.info.floor} 层胜出（+${b.pointsEarned.toLocaleString()}分）！本轮暂存积分：${m.RunPendingPoints.toLocaleString()} 分 — 可【免费闯下一层】或【💰 见好就收】全额带走！`;
     }
-    b.summary = b.firstStrongest
-      ? `🏆 史诗通关第 30 层！获得 +${b.pointsEarned.toLocaleString()} 积分，解锁【👑 最强之人】成就与专属黑色遗留【强者印记】！`
-      : `🎉 挑战成功！击败第 ${b.info.floor} 层【${b.info.enemyName}】，获得 +${b.pointsEarned.toLocaleString()} 午夜秘境积分！`;
     engine.save();
     engine.checkAchievements(true);
     engine.emit();
@@ -359,10 +389,14 @@ window.TLR_MIDNIGHT = (function () {
             </div>
             <button class="btn btn-xs" id="btnMrSkip" style="width:100%;background:#483C70;color:#F2EAFF;border-color:#A88EE8;">⚡ 一键跳过战斗</button>
           ` : `
-            <div style="display:flex;gap:8px;">
-              <button class="btn btn-sm" id="btnMrExit" style="flex:1;background:#483C70;color:#fff;">🏰 返回选层</button>
-              ${b.victory && b.info.floor < MAX_FLOOR ? `<button class="btn btn-sm" id="btnMrNext" data-f="${b.info.floor + 1}" style="flex:1;background:#E44842;color:#fff;border-color:#FFD25E;">⚔ 挑战第 ${b.info.floor + 1} 层</button>` : ''}
-            </div>
+            ${b.victory && b.info.floor < MAX_FLOOR ? `
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm" id="btnMrNext" data-f="${b.info.floor + 1}" style="flex:1;background:#E44842;color:#fff;border-color:#FFD25E;">⚔ 免费闯第 ${b.info.floor + 1} 层(0体力)</button>
+                <button class="btn btn-sm" id="btnMrCashOut" style="flex:1;background:#2E985C;color:#fff;border-color:#94F6BA;">💰 见好就收(+${(b.runPendingAfter || 0).toLocaleString()}分)</button>
+              </div>
+            ` : `
+              <button class="btn btn-sm" id="btnMrExit" style="width:100%;background:#483C70;color:#fff;">${b.victory ? '🏆 凯旋返回大厅' : '🏰 退出秘境（返回大厅）'}</button>
+            `}
           `}
         </div>
       `;
@@ -385,7 +419,14 @@ window.TLR_MIDNIGHT = (function () {
           <div style="font-size:15.5px;font-weight:900;color:${info.isBoss ? '#FFD866' : '#fff'};">${esc(info.enemyName)}</div>
           <div style="font-size:11.5px;color:#D6CAEE;margin:2px 0 6px;">${esc(info.enemyTitle)} · 绝技：${esc(info.skillName)}</div>
           <div style="font-size:12px;font-weight:800;color:#FFE288;margin-bottom:10px;">🏆 通关奖励：+${info.rewardPoints.toLocaleString()} 积分${info.floor === 30 ? ' + 👑最强之人 & 强者印记!' : ''}</div>
-          <button class="btn btn-sm" id="btnMrStart" data-f="${info.floor}" ${m.Stamina <= 0 ? 'disabled style="width:100%;opacity:.5;"' : 'style="width:100%;background:#E44842;color:#fff;border-color:#FFCE5C;"'}>${m.Stamina > 0 ? `⚔ 消耗 1 体力 · 挑战第 ${info.floor} 层！` : '⏳ 体力不足（1h+1 / 12:00满）'}</button>
+          ${m.InRun ? `
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" id="btnMrStart" data-f="${Math.max(1, m.RunCurrentFloor | 0)}" style="flex:1;background:#E44842;color:#fff;border-color:#FFCE5C;">⚔ 免费闯第 ${Math.max(1, m.RunCurrentFloor | 0)} 层(0体力)</button>
+              <button class="btn btn-sm" id="btnMrCashOut" style="flex:1;background:#2E985C;color:#fff;border-color:#94F6BA;">💰 见好就收(+${(m.RunPendingPoints | 0).toLocaleString()}分)</button>
+            </div>
+          ` : `
+            <button class="btn btn-sm" id="btnMrStart" data-f="${info.floor}" ${m.Stamina <= 0 ? 'disabled style="width:100%;opacity:.5;"' : 'style="width:100%;background:#E44842;color:#fff;border-color:#FFCE5C;"'}>${m.Stamina > 0 ? `⚔ 消耗 1 体力进入秘境 · 第 ${info.floor} 层！` : '⏳ 体力不足（1h+1 / 12:00满）'}</button>
+          `}
         </div>
 
         <div class="card" style="background:#1D1732;border:1.5px solid #7856B8;color:#fff;">
@@ -424,9 +465,16 @@ window.TLR_MIDNIGHT = (function () {
     document.querySelectorAll('.mr-floor-btn').forEach((b) => { b.onclick = () => { state.selectedFloor = Number(b.dataset.f); render(); }; });
 
     const startFight = (floor) => {
-      if (m.Stamina <= 0) { showToast('体力不足！每 1 小时恢复 1 点，每天 12:00 补满 10 点！'); return; }
-      if (m.Stamina === MAX_STAMINA) m.LastStaminaTickUtc = new Date().toISOString();
-      m.Stamina--;
+      if (m.InRun) {
+        floor = Math.max(1, Math.min(MAX_FLOOR, (m.RunCurrentFloor | 0) || floor));
+      } else {
+        if (m.Stamina <= 0) { showToast('体力不足！每 1 小时恢复 1 点，每天 12:00 补满 10 点！'); return; }
+        if (m.Stamina === MAX_STAMINA) m.LastStaminaTickUtc = new Date().toISOString();
+        m.Stamina--;
+        m.InRun = true;
+        m.RunCurrentFloor = floor;
+        m.RunPendingPoints = 0;
+      }
       engine.save();
       const info = getFloorInfo(floor);
       const pPow = Math.max(1500, totalCombatPow);
@@ -450,6 +498,21 @@ window.TLR_MIDNIGHT = (function () {
     if (btnNext) btnNext.onclick = () => startFight(Number(btnNext.dataset.f));
     const btnExit = document.getElementById('btnMrExit');
     if (btnExit) btnExit.onclick = () => { state.battle = null; render(); };
+    const btnCashOut = document.getElementById('btnMrCashOut');
+    if (btnCashOut) {
+      btnCashOut.onclick = () => {
+        const earned = Math.max(0, m.RunPendingPoints | 0);
+        m.Points = (m.Points | 0) + earned;
+        m.RunPendingPoints = 0;
+        m.InRun = false;
+        m.RunCurrentFloor = 0;
+        state.battle = null;
+        engine.save();
+        if (engine.data.Settings.EnableSound) audio.playTap();
+        showToast(`💰 见好就收！已将本轮全部 +${earned.toLocaleString()} 秘境积分落袋为安并安全退出！`);
+        render();
+      };
+    }
 
     document.querySelectorAll('.mr-turn-btn').forEach((b) => {
       b.onclick = () => {

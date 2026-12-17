@@ -1,9 +1,9 @@
-// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.3.0 数值及全部藏品完全同步
+// 自动由 PC 端 GameCatalog 导出，100% 与 Windows v3.3.1 数值及全部藏品完全同步
 window.TLR_CATALOG = (function () {
-  const APP_VERSION = "3.3.0";
+  const APP_VERSION = "3.3.1";
   const SHEET_COLS = 18;
   const SHEET_ROWS = 34;
-  const CURRENT_UPDATE_REWARD = { version: "3.3.0", coins: 50000, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 10, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "50,000 仿真币 + 金色·传说礼盒 × 10" };
+  const CURRENT_UPDATE_REWARD = { version: "3.3.1", coins: 50000, blackVouchers: 0, pinkVouchers: 0, pink: 0, red: 0, gold: 10, bonusItemId: "", choiceIds: [], choiceLevel: 9, summary: "50,000 仿真币 + 金色·传说礼盒 × 10" };
   const RAVEN_SKINS = [
     { id: "default", name: "经典守护渡鸦", desc: "圆滚滚的可爱黑渡鸦，嘴角常衔一颗闪亮幸运星。", unlockHint: "默认解锁", accent: "#586686", uiIdx: 0 },
     { id: "boge", name: "强壮尖头渡鸦", desc: "练出巨硕双胸肌与搞笑尖尖头的猛男渡鸦！", unlockHint: "收藏室激活【伯格套】解锁", accent: "#4298D6", uiIdx: 1 },
@@ -718,6 +718,16 @@ window.TLR_CATALOG = (function () {
   const ACHIEVEMENT_BY_ID = {};
   ACHIEVEMENTS.forEach(a => { ACHIEVEMENT_BY_ID[a.id] = a; });
   const ANNOUNCEMENTS = [
+    {
+      version: "v3.3.1",
+      date: "最新优化",
+      title: "午夜秘境远征机制：1体力入场免费连闯 · 随时见好就收 · 失败积分减半",
+      reward: "金色·传说礼盒 × 10 + 50,000 仿真币",
+      items: [
+        "每次进入午夜秘境仅消耗 1 点体力，进入后挑战下一层不再消耗体力！",
+        "挑战过程中随时可点【💰 见好就收】全额带走本轮累计积分并安全退出；若继续贪心闯关失败，本轮暂存积分将减半结算并退出秘境！"
+      ]
+    },
     {
       version: "v3.3.0",
       date: "重磅新模式",
