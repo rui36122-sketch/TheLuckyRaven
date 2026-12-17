@@ -523,6 +523,7 @@ window.TLR_ENGINE = (function () {
       const laobingTrilogy = sc.HasLaoBing1 && sc.HasLaoBing2 && sc.HasLaoBing3;
       const animeTrio = sc.HasNinjaGodSet && sc.HasPirateKingSet && sc.HasDeltaOpsSet;
       const superDruid = window.TLR_PETS && window.TLR_PETS.checkSuperDruidCondition ? window.TLR_PETS.checkSuperDruidCondition(this) : false;
+      const strongestPerson = !!(this.data.Midnight && (this.data.Midnight.HighestClearedFloor | 0) >= 30);
 
       grant('ach_codex_2', allCodexV2);
       grant('ach_sets_2', allSetsV2);
@@ -532,6 +533,7 @@ window.TLR_ENGINE = (function () {
       grant('ach_laobing_trilogy', laobingTrilogy);
       grant('ach_anime_trio', animeTrio);
       grant('ach_super_druid', superDruid);
+      grant('ach_strongest_person', strongestPerson);
 
       const allOthersV2 = (CAT.ACHIEVEMENTS || []).filter((a) => a.versionTag === '2.0' && a.id !== 'ach_raven_king_2').every((a) => !!unlocked[a.id]);
       grant('ach_raven_king_2', allOthersV2);
@@ -818,7 +820,7 @@ window.TLR_ENGINE = (function () {
     redeemBlackVoucher(itemId) {
       if ((this.data.BlackVoucherCount || 0) <= 0) return { ok: false, message: '当前没有可用的黑色·遗留自选兑换券' };
       const def = CAT.ITEM_BY_ID[itemId];
-      if (!def || def.rarity !== 7 || def.casinoExclusive || def.excludeDrops) return { ok: false, message: '请选择有效的常规黑色·遗留物品（赌场限定仅能在赌场兑换）' };
+      if (!def || def.rarity !== 7 || def.casinoExclusive || def.midnightExclusive || def.excludeDrops) return { ok: false, message: '请选择有效的常规黑色·遗留物品（赌场/秘境限定不可用兑换券兑换）' };
       this.data.BlackVoucherCount--;
       const isNew = this._addNormalItem(def.id);
       this.save();
@@ -829,7 +831,7 @@ window.TLR_ENGINE = (function () {
     redeemPinkVoucher(itemId) {
       if ((this.data.PinkVoucherCount || 0) <= 0) return { ok: false, message: '当前没有可用的限定物品自选兑换券' };
       const def = CAT.ITEM_BY_ID[itemId];
-      if (!def || def.rarity !== 6 || def.casinoExclusive) return { ok: false, message: '请选择有效的粉色·限定物品（赌场限定物品只能在赌场中兑换）' };
+      if (!def || def.rarity !== 6 || def.casinoExclusive || def.midnightExclusive) return { ok: false, message: '请选择有效的粉色·限定物品（赌场/秘境限定不可用兑换券兑换）' };
       this.data.PinkVoucherCount--;
       const isNew = this._addNormalItem(def.id);
       this.save();

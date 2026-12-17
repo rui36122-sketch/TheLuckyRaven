@@ -154,6 +154,11 @@
       if (CAT.CASINO_CLOSED) { bCas.textContent = '休'; bCas.classList.remove('hidden'); }
       else { bCas.textContent = '赌'; bCas.classList.toggle('hidden', !(d.Casino && d.Casino.InSession)); }
     }
+    const btnMidnight = document.getElementById('btnMidnight');
+    if (btnMidnight && window.TLR_MIDNIGHT) {
+      const ms = window.TLR_MIDNIGHT.ensureMidnight(engine);
+      btnMidnight.textContent = `🌙 秘境(${ms.Stamina})`;
+    }
     const btnPets = document.getElementById('btnPets');
     if (btnPets && engine.getReadyEggCount) {
       const rEgg = engine.getReadyEggCount();
@@ -331,7 +336,8 @@
     else if (ui.tab === 'warehouse') renderWarehouse(main);
     else if (ui.tab === 'shop') renderShopOrSlot(main);
     else if (ui.tab === 'casino' && window.TLR_CASINO_UI) window.TLR_CASINO_UI.renderCasinoTab(main, engine, Object.assign(getCasinoHelpers(), { openPetsTab: () => { ui.tab = 'pets'; render(); } }));
-    else if (ui.tab === 'pets' && window.TLR_PETS_UI) window.TLR_PETS_UI.renderPetsTab(main, engine, getCasinoHelpers());
+    else if (ui.tab === 'pets' && window.TLR_PETS) window.TLR_PETS.renderPetsTab({ engine, audio, root: main, showToast, openModal, closeModal, render });
+    else if (ui.tab === 'midnight' && window.TLR_MIDNIGHT) window.TLR_MIDNIGHT.renderMidnightTab({ engine, audio, root: main, showToast, openModal, closeModal, render, itemSpriteHtml, uiSpriteHtml });
     else if (ui.tab === 'forge') renderForgeOrSynth(main);
     else if (ui.tab === 'showcase') renderShowcaseOrCodex(main);
     main.querySelectorAll('.btn-open-pink-voucher').forEach((el) => { el.onclick = showPinkVoucherModal; });
@@ -2041,6 +2047,8 @@
 
   function init() {
     // 绑定顶栏与底栏
+    const btnMidnight = document.getElementById('btnMidnight');
+    if (btnMidnight) btnMidnight.onclick = () => { ui.tab = 'midnight'; render(); };
     const btnPets = document.getElementById('btnPets');
     if (btnPets) btnPets.onclick = () => { ui.tab = 'pets'; render(); };
     const btnDaily = document.getElementById('btnDaily');
